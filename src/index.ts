@@ -5,6 +5,7 @@ import * as path from 'path';
 import { generateCrosswords } from './generator';
 import { GeneratorOptions } from './models/types';
 import { loadWordlist, ensureDirectoryExists, writeFile, createOutputFilePath } from './utils/file-utils';
+import { validateCrosswordGrid } from './utils/grid-validator';
 
 const program = new Command();
 
@@ -50,6 +51,35 @@ async function main() {
     // Rätsel generieren
     console.log(`Erzeuge ${numberOfPuzzles} Rätsel mit Größe ${rows}x${columns}...`);
     const puzzles = await generateCrosswords(wordlist, rows, columns, numberOfPuzzles);
+
+    // Validiere die generierten Rätsel
+    console.log('Validiere generierte Rätsel...');
+    let allValid = true;
+    const invalidPuzzles: number[] = [];
+
+    for (let i = 0; i < puzzles.length; i++) {
+      const puzzle = puzzles[i];
+      const validationResult = validateCrosswordGrid(puzzle.grid);
+      
+      if (!validationResult.isValid) {
+        allValid = false;
+        invalidPuzzles.push(i + 1);
+        
+        console.error(`❌ Rätsel ${i + 1} ist ungültig:`);
+        for (const error of validationResult.errors) {
+          console.error(`   - ${error.message}`);
+        }
+      } else {
+        console.log(`✅ Rätsel ${i + 1} ist gültig.`);
+      }
+    }
+
+    if (!allValid) {
+      const warningMessage = `⚠️ WARNUNG: Die Rätsel ${invalidPuzzles.join(', ')} haben Validierungsprobleme!`;
+      console.error('\n' + warningMessage);
+      console.error('Die Dateien werden trotzdem erzeugt, könnten aber Probleme aufweisen.');
+      console.error('Verwenden Sie den Validator (node dist/test-validator.js) für detaillierte Informationen.');
+    }
 
     // Ausgabedateien erstellen
     for (let i = 0; i < puzzles.length; i++) {
