@@ -148,6 +148,82 @@ function fillGridWithWords(grid: string[], wordlist: string[]): string[] {
       }
     }
     
+    // Prüfe auch auf zusätzliche Regeln für die Platzierung
+    if (canPlace) {
+      // Wenn das Wort horizontal platziert wird
+      if (direction === 'horizontal') {
+        // Prüfe ob es direkt vor oder nach dem Wort vertikale Wörter gibt
+        // Vor dem Wort
+        if (startCol > 0) {
+          const colBefore = startCol - 1;
+          // Prüfe, ob in der Spalte links vom Wortanfang ein vertikales Wort existiert
+          let hasVerticalWordBefore = false;
+          for (let r = 0; r < rows; r++) {
+            if (r !== startRow && gridArray[r][colBefore] !== '#') {
+              hasVerticalWordBefore = true;
+              break;
+            }
+          }
+          if (hasVerticalWordBefore && gridArray[startRow][colBefore] === '#') {
+            canPlace = false;
+          }
+        }
+        
+        // Nach dem Wort
+        const endCol = startCol + word.length - 1;
+        if (endCol < columns - 1) {
+          const colAfter = endCol + 1;
+          // Prüfe, ob in der Spalte rechts vom Wortende ein vertikales Wort existiert
+          let hasVerticalWordAfter = false;
+          for (let r = 0; r < rows; r++) {
+            if (r !== startRow && gridArray[r][colAfter] !== '#') {
+              hasVerticalWordAfter = true;
+              break;
+            }
+          }
+          if (hasVerticalWordAfter && gridArray[startRow][colAfter] === '#') {
+            canPlace = false;
+          }
+        }
+      }
+      // Wenn das Wort vertikal platziert wird
+      else {
+        // Prüfe ob es direkt über oder unter dem Wort horizontale Wörter gibt
+        // Über dem Wort
+        if (startRow > 0) {
+          const rowBefore = startRow - 1;
+          // Prüfe, ob in der Zeile über dem Wortanfang ein horizontales Wort existiert
+          let hasHorizontalWordBefore = false;
+          for (let c = 0; c < columns; c++) {
+            if (c !== startCol && gridArray[rowBefore][c] !== '#') {
+              hasHorizontalWordBefore = true;
+              break;
+            }
+          }
+          if (hasHorizontalWordBefore && gridArray[rowBefore][startCol] === '#') {
+            canPlace = false;
+          }
+        }
+        
+        // Unter dem Wort
+        const endRow = startRow + word.length - 1;
+        if (endRow < rows - 1) {
+          const rowAfter = endRow + 1;
+          // Prüfe, ob in der Zeile unter dem Wortende ein horizontales Wort existiert
+          let hasHorizontalWordAfter = false;
+          for (let c = 0; c < columns; c++) {
+            if (c !== startCol && gridArray[rowAfter][c] !== '#') {
+              hasHorizontalWordAfter = true;
+              break;
+            }
+          }
+          if (hasHorizontalWordAfter && gridArray[rowAfter][startCol] === '#') {
+            canPlace = false;
+          }
+        }
+      }
+    }
+    
     // Wenn das Wort platziert werden kann und wir nicht nur prüfen
     if (canPlace && !checkOnly) {
       // Füge das Wort ins Raster ein

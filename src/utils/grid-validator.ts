@@ -64,6 +64,81 @@ function validateSpacesBetweenWords(gridArray: string[][], rows: number, cols: n
     position?: { row: number; col: number };
   }> = [];
 
+  // Sammle alle horizontalen und vertikalen Wörter
+  const horizontalWords: Array<{
+    row: number;
+    startCol: number;
+    endCol: number;
+  }> = [];
+
+  const verticalWords: Array<{
+    col: number;
+    startRow: number;
+    endRow: number;
+  }> = [];
+
+  // Finde horizontale Wörter
+  for (let r = 0; r < rows; r++) {
+    let wordStart = -1;
+    
+    for (let c = 0; c < cols; c++) {
+      if (gridArray[r][c] !== '#') {
+        if (wordStart === -1) {
+          wordStart = c;
+        }
+      } else if (wordStart !== -1) {
+        if (c - wordStart > 1) { // Nur Wörter mit mindestens 2 Buchstaben
+          horizontalWords.push({
+            row: r,
+            startCol: wordStart,
+            endCol: c - 1
+          });
+        }
+        wordStart = -1;
+      }
+    }
+    
+    // Wort am Ende der Zeile
+    if (wordStart !== -1 && cols - wordStart > 1) {
+      horizontalWords.push({
+        row: r,
+        startCol: wordStart,
+        endCol: cols - 1
+      });
+    }
+  }
+
+  // Finde vertikale Wörter
+  for (let c = 0; c < cols; c++) {
+    let wordStart = -1;
+    
+    for (let r = 0; r < rows; r++) {
+      if (gridArray[r][c] !== '#') {
+        if (wordStart === -1) {
+          wordStart = r;
+        }
+      } else if (wordStart !== -1) {
+        if (r - wordStart > 1) { // Nur Wörter mit mindestens 2 Buchstaben
+          verticalWords.push({
+            col: c,
+            startRow: wordStart,
+            endRow: r - 1
+          });
+        }
+        wordStart = -1;
+      }
+    }
+    
+    // Wort am Ende der Spalte
+    if (wordStart !== -1 && rows - wordStart > 1) {
+      verticalWords.push({
+        col: c,
+        startRow: wordStart,
+        endRow: rows - 1
+      });
+    }
+  }
+
   // Prüfe auf fehlende Leerzeichen zwischen horizontalen Wörtern
   for (let r = 0; r < rows; r++) {
     let inWord = false;
@@ -84,7 +159,6 @@ function validateSpacesBetweenWords(gridArray: string[][], rows: number, cols: n
         if (inWord) {
           // Ende eines Wortes
           inWord = false;
-          const wordLength = c - wordStart;
           
           // Wir prüfen, ob das nächste Zeichen auch ein Buchstabe ist (kein Leerzeichen dazwischen)
           if (c + 1 < cols && gridArray[r][c + 1] !== '#') {
@@ -119,7 +193,6 @@ function validateSpacesBetweenWords(gridArray: string[][], rows: number, cols: n
         if (inWord) {
           // Ende eines Wortes
           inWord = false;
-          const wordLength = r - wordStart;
           
           // Wir prüfen, ob das nächste Zeichen auch ein Buchstabe ist (kein Leerzeichen dazwischen)
           if (r + 1 < rows && gridArray[r + 1][c] !== '#') {
@@ -127,6 +200,84 @@ function validateSpacesBetweenWords(gridArray: string[][], rows: number, cols: n
               type: 'missing_space',
               message: `Fehlender Zwischenraum zwischen vertikalen Wörtern in Spalte ${c + 1} bei Zeile ${r + 1}`,
               position: { row: r, col: c }
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Prüfe, ob zwischen Anfang/Ende eines horizontalen Wortes und vertikalen Wörtern Platz ist
+  for (const hWord of horizontalWords) {
+    const r = hWord.row;
+    
+    // Prüfe Platz vor dem Anfang des Wortes
+    if (hWord.startCol > 0) {
+      const colBefore = hWord.startCol - 1;
+      for (const vWord of verticalWords) {
+        if (vWord.col === colBefore) {
+          // Prüfe, ob das vertikale Wort direkt vor dem Anfang des horizontalen Wortes liegt
+          if (r >= vWord.startRow && r <= vWord.endRow) {
+            errors.push({
+              type: 'missing_space',
+              message: `Fehlender Zwischenraum zwischen vertikalem und horizontalem Wort in Zeile ${r + 1}, Spalte ${colBefore + 1}`,
+              position: { row: r, col: colBefore }
+            });
+          }
+        }
+      }
+    }
+    
+    // Prüfe Platz nach dem Ende des Wortes
+    if (hWord.endCol < cols - 1) {
+      const colAfter = hWord.endCol + 1;
+      for (const vWord of verticalWords) {
+        if (vWord.col === colAfter) {
+          // Prüfe, ob das vertikale Wort direkt nach dem Ende des horizontalen Wortes liegt
+          if (r >= vWord.startRow && r <= vWord.endRow) {
+            errors.push({
+              type: 'missing_space',
+              message: `Fehlender Zwischenraum zwischen horizontalem und vertikalem Wort in Zeile ${r + 1}, Spalte ${colAfter + 1}`,
+              position: { row: r, col: colAfter }
+            });
+          }
+        }
+      }
+    }
+  }
+  
+  // Prüfe, ob zwischen Anfang/Ende eines vertikalen Wortes und horizontalen Wörtern Platz ist
+  for (const vWord of verticalWords) {
+    const c = vWord.col;
+    
+    // Prüfe Platz vor dem Anfang des Wortes
+    if (vWord.startRow > 0) {
+      const rowBefore = vWord.startRow - 1;
+      for (const hWord of horizontalWords) {
+        if (hWord.row === rowBefore) {
+          // Prüfe, ob das horizontale Wort direkt über dem Anfang des vertikalen Wortes liegt
+          if (c >= hWord.startCol && c <= hWord.endCol) {
+            errors.push({
+              type: 'missing_space',
+              message: `Fehlender Zwischenraum zwischen horizontalem und vertikalem Wort in Zeile ${rowBefore + 1}, Spalte ${c + 1}`,
+              position: { row: rowBefore, col: c }
+            });
+          }
+        }
+      }
+    }
+    
+    // Prüfe Platz nach dem Ende des Wortes
+    if (vWord.endRow < rows - 1) {
+      const rowAfter = vWord.endRow + 1;
+      for (const hWord of horizontalWords) {
+        if (hWord.row === rowAfter) {
+          // Prüfe, ob das horizontale Wort direkt unter dem Ende des vertikalen Wortes liegt
+          if (c >= hWord.startCol && c <= hWord.endCol) {
+            errors.push({
+              type: 'missing_space',
+              message: `Fehlender Zwischenraum zwischen vertikalem und horizontalem Wort in Zeile ${rowAfter + 1}, Spalte ${c + 1}`,
+              position: { row: rowAfter, col: c }
             });
           }
         }
