@@ -1,0 +1,26 @@
+{
+  "name": "zahlenkreuzwortraetsel-generator",
+  "version": "1.0.0",
+  "description": "Generator für Zahlenkreuzworträtsel",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts"
+  },
+  "keywords": [
+    "kreuzworträtsel",
+    "zahlenrätsel",
+    "rätsel"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.17.30",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "commander": "^11.1.0"
+  }
+}
