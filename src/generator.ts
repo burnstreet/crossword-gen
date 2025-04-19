@@ -99,31 +99,129 @@ function fillGridWithWords(grid: string[], wordlist: string[]): string[] {
     }
   }
   
-  // Mische die Wortliste
-  const shuffledWords = [...wordlist].sort(() => Math.random() - 0.5);
+  // Sortiere Wörter nach Länge und möglichen Kreuzungen
+  const sortedWords = [...wordlist].sort((a, b) => {
+    // Längere Wörter zuerst
+    if (b.length !== a.length) {
+      return b.length - a.length;
+    }
+    // Wörter mit mehr möglichen Kreuzungen zuerst
+    const aCrossings = countPossibleCrossings(a, wordlist);
+    const bCrossings = countPossibleCrossings(b, wordlist);
+    return bCrossings - aCrossings;
+  });
   
   // Fortschrittsanzeige
   let placedWords = 0;
-  const totalWords = shuffledWords.length;
+  const totalWords = sortedWords.length;
   let currentWordIndex = 0;
+  const usedWords = new Set<string>();
   
   // Versuche das Raster zu füllen
-  if (!backtrack(gridArray, shuffledWords, 0, rows, columns, (success, wordIndex) => {
+  if (!backtrack(gridArray, sortedWords, 0, rows, columns, (success, wordIndex) => {
     if (wordIndex !== currentWordIndex) {
       currentWordIndex = wordIndex;
-      process.stdout.write(`\rTeste Wort: "${shuffledWords[wordIndex]}" - `);
+      process.stdout.write(`\rTeste Wort: "${sortedWords[wordIndex]}" - `);
     }
     if (success) {
       placedWords++;
-      process.stdout.write(`\rWort "${shuffledWords[wordIndex]}" platziert - Fortschritt: ${Math.round((placedWords / totalWords) * 100)}% (${placedWords}/${totalWords} Wörter platziert)`);
+      process.stdout.write(`\rWort "${sortedWords[wordIndex]}" platziert - Fortschritt: ${Math.round((placedWords / totalWords) * 100)}% (${placedWords}/${totalWords} Wörter platziert)`);
     }
-  })) {
+  }, usedWords)) {
     console.warn('\nKonnte kein gültiges Kreuzworträtsel generieren');
   } else {
     process.stdout.write('\n');
   }
   
   return gridArray.map(row => row.join(''));
+}
+
+/**
+ * Zählt die möglichen Kreuzungen für ein Wort
+ */
+function countPossibleCrossings(word: string, wordlist: string[]): number {
+  let crossings = 0;
+  for (const otherWord of wordlist) {
+    for (let i = 0; i < word.length; i++) {
+      for (let j = 0; j < otherWord.length; j++) {
+        if (word[i] === otherWord[j]) {
+          crossings++;
+        }
+      }
+    }
+  }
+  return crossings;
+}
+
+/**
+ * Findet mögliche Kreuzungspunkte für ein Wort
+ */
+function findCrossingPoints(
+  grid: string[][],
+  word: string,
+  rows: number,
+  columns: number
+): Array<{row: number, col: number, direction: 'horizontal' | 'vertical', priority: number}> {
+  const points: Array<{row: number, col: number, direction: 'horizontal' | 'vertical', priority: number}> = [];
+  
+  // Suche nach horizontalen Positionen
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c <= columns - word.length; c++) {
+      let crossings = 0;
+      let blocked = false;
+      
+      for (let i = 0; i < word.length; i++) {
+        if (grid[r][c + i] !== '#') {
+          if (grid[r][c + i] === word[i]) {
+            crossings++;
+          } else {
+            blocked = true;
+            break;
+          }
+        }
+      }
+      
+      if (!blocked) {
+        points.push({
+          row: r,
+          col: c,
+          direction: 'horizontal',
+          priority: crossings
+        });
+      }
+    }
+  }
+  
+  // Suche nach vertikalen Positionen
+  for (let r = 0; r <= rows - word.length; r++) {
+    for (let c = 0; c < columns; c++) {
+      let crossings = 0;
+      let blocked = false;
+      
+      for (let i = 0; i < word.length; i++) {
+        if (grid[r + i][c] !== '#') {
+          if (grid[r + i][c] === word[i]) {
+            crossings++;
+          } else {
+            blocked = true;
+            break;
+          }
+        }
+      }
+      
+      if (!blocked) {
+        points.push({
+          row: r,
+          col: c,
+          direction: 'vertical',
+          priority: crossings
+        });
+      }
+    }
+  }
+  
+  // Sortiere nach Priorität (Anzahl der Kreuzungen)
+  return points.sort((a, b) => b.priority - a.priority);
 }
 
 /**
@@ -135,7 +233,8 @@ function backtrack(
   wordIndex: number,
   rows: number,
   columns: number,
-  onProgress?: (success: boolean, wordIndex: number) => void
+  onProgress?: (success: boolean, wordIndex: number) => void,
+  usedWords: Set<string> = new Set()
 ): boolean {
   // Wenn alle Wörter platziert wurden, sind wir fertig
   if (wordIndex >= words.length) {
@@ -144,49 +243,36 @@ function backtrack(
   
   const word = words[wordIndex];
   
+  // Überspringe bereits verwendete Wörter
+  if (usedWords.has(word)) {
+    return backtrack(grid, words, wordIndex + 1, rows, columns, onProgress, usedWords);
+  }
+  
   if (onProgress) {
     onProgress(false, wordIndex);
   }
   
-  // Versuche das Wort horizontal zu platzieren
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c <= columns - word.length; c++) {
-      if (canPlaceWord(grid, word, r, c, 'horizontal', rows, columns)) {
-        // Platziere das Wort
-        placeWord(grid, word, r, c, 'horizontal');
-        
-        // Rekursiver Aufruf für das nächste Wort
-        if (backtrack(grid, words, wordIndex + 1, rows, columns, onProgress)) {
-          if (onProgress) {
-            onProgress(true, wordIndex);
-          }
-          return true;
-        }
-        
-        // Backtrack: Entferne das Wort
-        removeWord(grid, word, r, c, 'horizontal');
-      }
-    }
-  }
+  // Finde mögliche Platzierungspunkte
+  const points = findCrossingPoints(grid, word, rows, columns);
   
-  // Versuche das Wort vertikal zu platzieren
-  for (let r = 0; r <= rows - word.length; r++) {
-    for (let c = 0; c < columns; c++) {
-      if (canPlaceWord(grid, word, r, c, 'vertical', rows, columns)) {
-        // Platziere das Wort
-        placeWord(grid, word, r, c, 'vertical');
-        
-        // Rekursiver Aufruf für das nächste Wort
-        if (backtrack(grid, words, wordIndex + 1, rows, columns, onProgress)) {
-          if (onProgress) {
-            onProgress(true, wordIndex);
-          }
-          return true;
+  // Versuche das Wort an den gefundenen Punkten zu platzieren
+  for (const {row, col, direction} of points) {
+    if (canPlaceWord(grid, word, row, col, direction, rows, columns)) {
+      // Platziere das Wort
+      placeWord(grid, word, row, col, direction);
+      usedWords.add(word);
+      
+      // Rekursiver Aufruf für das nächste Wort
+      if (backtrack(grid, words, wordIndex + 1, rows, columns, onProgress, usedWords)) {
+        if (onProgress) {
+          onProgress(true, wordIndex);
         }
-        
-        // Backtrack: Entferne das Wort
-        removeWord(grid, word, r, c, 'vertical');
+        return true;
       }
+      
+      // Backtrack: Entferne das Wort
+      removeWord(grid, word, row, col, direction);
+      usedWords.delete(word);
     }
   }
   
