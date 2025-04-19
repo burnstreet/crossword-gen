@@ -102,9 +102,25 @@ function fillGridWithWords(grid: string[], wordlist: string[]): string[] {
   // Mische die Wortliste
   const shuffledWords = [...wordlist].sort(() => Math.random() - 0.5);
   
+  // Fortschrittsanzeige
+  let placedWords = 0;
+  const totalWords = shuffledWords.length;
+  let currentWordIndex = 0;
+  
   // Versuche das Raster zu füllen
-  if (!backtrack(gridArray, shuffledWords, 0, rows, columns)) {
-    console.warn('Konnte kein gültiges Kreuzworträtsel generieren');
+  if (!backtrack(gridArray, shuffledWords, 0, rows, columns, (success, wordIndex) => {
+    if (wordIndex !== currentWordIndex) {
+      currentWordIndex = wordIndex;
+      process.stdout.write(`\rTeste Wort: "${shuffledWords[wordIndex]}" - `);
+    }
+    if (success) {
+      placedWords++;
+      process.stdout.write(`\rWort "${shuffledWords[wordIndex]}" platziert - Fortschritt: ${Math.round((placedWords / totalWords) * 100)}% (${placedWords}/${totalWords} Wörter platziert)`);
+    }
+  })) {
+    console.warn('\nKonnte kein gültiges Kreuzworträtsel generieren');
+  } else {
+    process.stdout.write('\n');
   }
   
   return gridArray.map(row => row.join(''));
@@ -118,7 +134,8 @@ function backtrack(
   words: string[],
   wordIndex: number,
   rows: number,
-  columns: number
+  columns: number,
+  onProgress?: (success: boolean, wordIndex: number) => void
 ): boolean {
   // Wenn alle Wörter platziert wurden, sind wir fertig
   if (wordIndex >= words.length) {
@@ -126,6 +143,10 @@ function backtrack(
   }
   
   const word = words[wordIndex];
+  
+  if (onProgress) {
+    onProgress(false, wordIndex);
+  }
   
   // Versuche das Wort horizontal zu platzieren
   for (let r = 0; r < rows; r++) {
@@ -135,7 +156,10 @@ function backtrack(
         placeWord(grid, word, r, c, 'horizontal');
         
         // Rekursiver Aufruf für das nächste Wort
-        if (backtrack(grid, words, wordIndex + 1, rows, columns)) {
+        if (backtrack(grid, words, wordIndex + 1, rows, columns, onProgress)) {
+          if (onProgress) {
+            onProgress(true, wordIndex);
+          }
           return true;
         }
         
@@ -153,7 +177,10 @@ function backtrack(
         placeWord(grid, word, r, c, 'vertical');
         
         // Rekursiver Aufruf für das nächste Wort
-        if (backtrack(grid, words, wordIndex + 1, rows, columns)) {
+        if (backtrack(grid, words, wordIndex + 1, rows, columns, onProgress)) {
+          if (onProgress) {
+            onProgress(true, wordIndex);
+          }
           return true;
         }
         
@@ -258,11 +285,19 @@ function removeWord(
 }
 
 /**
- * Prüft, ob eine Position eine Kreuzung mit einem anderen Wort bildet
+ * Prüft, ob eine Position eine Kreuzung ist
  */
 function isIntersection(grid: string[][], row: number, col: number): boolean {
-  // Eine Zelle ist eine Kreuzung, wenn sie kein Platzhalter ('#') ist
-  return grid[row][col] !== '#';
+  const rows = grid.length;
+  const columns = grid[0].length;
+  
+  // Prüfe, ob es sich um eine Kreuzung handelt
+  const hasHorizontalNeighbor = (col > 0 && grid[row][col-1] !== '#') || 
+                               (col < columns-1 && grid[row][col+1] !== '#');
+  const hasVerticalNeighbor = (row > 0 && grid[row-1][col] !== '#') || 
+                             (row < rows-1 && grid[row+1][col] !== '#');
+  
+  return hasHorizontalNeighbor && hasVerticalNeighbor;
 }
 
 /**
