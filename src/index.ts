@@ -11,6 +11,8 @@ const program = new Command()
   .name("raetselheft")
   .description("Erzeugt ein Rätselheft als eigenständige HTML-Datei")
   .option("--wortsuche <n>", "Anzahl Wortsuchen", "0")
+  .option("--wortsuche-groesse <n>", "Kantenlänge der Wortsuche", "20")
+  .option("--wortsuche-woerter <n>", "Wörter pro Wortsuche", "12")
   .option("--seed <n>", "Seed (ohne Angabe wird einer gewürfelt)")
   .option(
     "--words <pfad>",
@@ -23,6 +25,8 @@ const program = new Command()
 // Numbers stay strings until pruefeOptionen has accepted them.
 const options = program.opts<{
   wortsuche: string;
+  wortsucheGroesse: string;
+  wortsucheWoerter: string;
   seed?: string;
   words: string;
   out: string;
@@ -53,7 +57,12 @@ const raetsel: Raetsel[] = Array.from(
   { length: Number(options.wortsuche) },
   () => ({
     type: "wortsuche",
-    ...generateWortsuche({ words, size: 20, wordCount: 12, rng }),
+    ...generateWortsuche({
+      words,
+      size: Number(options.wortsucheGroesse),
+      wordCount: Number(options.wortsucheWoerter),
+      rng,
+    }),
   })
 );
 

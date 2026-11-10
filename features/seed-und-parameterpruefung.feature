@@ -60,6 +60,12 @@ Funktionalität: Seed und Parameterprüfung
       | --wortsuche 1 --seed 1.5   | --seed                   |
       | --wortsuche 1 --seed abc   | --seed                   |
       | --wortsuche 1e3 --seed 7   | --wortsuche              |
+      | --wortsuche 1 --wortsuche-groesse 3 --seed 7   | --wortsuche-groesse |
+      | --wortsuche 1 --wortsuche-groesse=-5 --seed 7  | --wortsuche-groesse |
+      | --wortsuche 1 --wortsuche-groesse 10.5 --seed 7 | --wortsuche-groesse |
+      | --wortsuche 1 --wortsuche-woerter 0 --seed 7   | --wortsuche-woerter |
+      | --wortsuche 1 --wortsuche-woerter=-2 --seed 7  | --wortsuche-woerter |
+      | --wortsuche 1 --wortsuche-woerter 2.5 --seed 7 | --wortsuche-woerter |
       | --wortsuche 1 --seed=-1    | --seed                   |
       | --wortsuche 1 --seed 4294967296 | --seed              |
 
