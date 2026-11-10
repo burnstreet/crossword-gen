@@ -89,6 +89,7 @@ try {
       type: "zahlen",
       ...generateZahlenkreuzwort({
         words,
+        dictionary: words,
         size: Number(options.zahlenGroesse),
         rng,
       }),

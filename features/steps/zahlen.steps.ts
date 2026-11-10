@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { Then, WORTLISTE } from "./fixtures";
+import { Then, WORTLISTE, type Aufruf } from "./fixtures";
 import { leseGitter, raetselseite } from "./heft";
 
 /** A cell of a Zahlenkreuzworträtsel as the Heft exposes it. */
@@ -153,14 +153,41 @@ Then(
   }
 );
 
+/** The scenario's word list in upper case. */
+function leseWortliste(aufruf: Aufruf): Set<string> {
+  const text = readFileSync(path.join(aufruf.ordner, WORTLISTE), "utf8");
+  return new Set(text.toUpperCase().split(/\r?\n/));
+}
+
 Then(
   "stammt jedes Wort im Zahlengitter von Rätsel {int} aus der Wortliste",
   async ({ page, aufruf }, nummer: number) => {
-    const text = readFileSync(path.join(aufruf.ordner, WORTLISTE), "utf8");
-    const liste = new Set(text.toUpperCase().split(/\r?\n/));
+    const liste = leseWortliste(aufruf);
     const woerter = await leseWoerter(page, nummer);
     expect(woerter).not.toHaveLength(0);
     for (const wort of woerter) expect(liste.has(wort), wort).toBe(true);
+  }
+);
+
+Then(
+  "lässt sich in Rätsel {int} kein Buchstabe durch einen unbenutzten ersetzen, sodass wieder nur Wörter der Wortliste entstehen",
+  async ({ page, aufruf }, nummer: number) => {
+    const liste = leseWortliste(aufruf);
+    const woerter = await leseWoerter(page, nummer);
+    expect(woerter).not.toHaveLength(0);
+    const benutzt = new Set(woerter.join(""));
+    const unbenutzt = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"].filter(
+      (buchstabe) => !benutzt.has(buchstabe)
+    );
+    for (const alt of benutzt) {
+      for (const neu of unbenutzt) {
+        const ersetzt = woerter.map((wort) => wort.split(alt).join(neu));
+        expect(
+          ersetzt.every((wort) => liste.has(wort)),
+          `${alt} könnte auch ${neu} sein`
+        ).toBe(false);
+      }
+    }
   }
 );
 
