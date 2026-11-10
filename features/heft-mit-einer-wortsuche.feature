@@ -41,22 +41,41 @@ Funktionalität: Heft mit einer Wortsuche
     Dann hat das gedruckte A4-PDF 1 Seite
     Und läuft keine Rätselseite über eine A4-Seite hinaus
 
-  Szenario: Wörter aus der Wortliste werden im HTML maskiert
+  Szenario: Einträge mit HTML-Zeichen gelangen nicht ins Heft
     Angenommen die Wortliste mit den Wörtern:
       """
       <b>fett</b>
-      <i>x</i>&lt;
       "a'b"&<c>
       <script>
+      Apfel
+      Birne
+      Kirsche
+      Pflaume
+      Traube
+      Melone
+      Orange
+      Zitrone
+      Banane
+      Ananas
+      Mango
+      Feige
       """
     Wenn ich das Tool mit "--wortsuche 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann stehen unter dem Gitter von Rätsel 1 genau die gesuchten Wörter:
       """
-      "A'B"&<C>
-      <B>FETT</B>
-      <I>X</I>&LT;
-      <SCRIPT>
+      ANANAS
+      APFEL
+      BANANE
+      BIRNE
+      FEIGE
+      KIRSCHE
+      MANGO
+      MELONE
+      ORANGE
+      PFLAUME
+      TRAUBE
+      ZITRONE
       """
     Und steht jedes gesuchte Wort von Rätsel 1 in gerader Linie im Gitter
     Und enthält die Seite von Rätsel 1 außer Titel, Gitter und gesuchten Wörtern keinen Text
