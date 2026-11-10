@@ -11,8 +11,8 @@ Die mittlere Standardliste wird aus den **Grundformen des deutschen Wiktionarys*
 6 Eigennamen. Die Liste ist mit 20.475 Wörtern (3 bis 7 Buchstaben) kleiner als die alte (36.549), hat aber bei
 3 bis 5 Buchstaben, dem Engpass des Zahlenkreuzworträtsels, fast gleich viele Wörter (6.213 statt 6.581).
 
-Offen: Ob ein 13×13-Zahlenkreuzworträtsel mit dieser Liste in wenigen Sekunden entsteht, lässt sich erst prüfen,
-wenn Ticket 06 gemergt ist. Gelingt es nicht, ist die Wahl neu abzuwägen (siehe „Grenzen").
+Ein 13×13-Zahlenkreuzworträtsel entsteht mit der neuen Liste ohne Fehlschlag und etwas schneller als mit der
+alten (Abschnitt „Messung").
 
 ## Kandidaten
 
@@ -112,6 +112,21 @@ und Duplikate nach Großschreibung. Umlaute bleiben in allen Listen erhalten; ß
 | 3 frami-Stämme                                       | 60          | 14             | 20         | 6         |
 | 4 Wiktionary-Grundformen (= neue `words/mittel.txt`) | 92          | 1              | 3          | 4         |
 
+## Messung: 13×13-Zahlenkreuzworträtsel
+
+`scripts/zahlen-messung.ts` ruft den Generator aus Ticket 06 (`generateZahlenkreuzwort`) für die Seeds 1 bis 1000
+mit Kantenlänge 13 auf und misst die Zeit je Aufruf (einschließlich des Aufbaus des Wortindex). Die Versuche
+(von höchstens 50) liefert eine Kopie des Generators, die nur zusätzlich die Zahl der genutzten Versuche festhält;
+der Generator im Repo ist unverändert. Alte Liste: `words/mittel.txt` aus dem Stand vor diesem Ticket.
+
+| Liste               | Wörter | Fehlschläge von 1000 | Versuche im Mittel | Versuche max. | Median je Rätsel | Max. je Rätsel |
+| ------------------- | ------ | -------------------- | ------------------ | ------------- | ---------------- | -------------- |
+| alte mittlere Liste | 36.549 | 0                    | 1,151              | 4             | 30 ms            | 151 ms         |
+| neue mittlere Liste | 20.475 | 0                    | 1,151              | 4             | 19 ms            | 88 ms          |
+
+Die Zeiten schwanken je Lauf (ein Lauf ohne Versuchszähler maß alt 29 ms / 67 ms, neu 15 ms / 35 ms Median / Max).
+Die Versuchszahlen sind gleich, weil das Muster aus dem Seed folgt und die Füllung bei beiden Listen gelingt.
+
 ## Bewertung
 
 - **enz** hat die meisten kurzen Wörter und keine Eigennamen, aber fast zwei Drittel Flexionsformen. Es ist das
@@ -129,16 +144,16 @@ und Duplikate nach Großschreibung. Umlaute bleiben in allen Listen erhalten; ß
 - Die Einstufung ist ein Urteil einer Person, kein Abgleich mit einem Wörterbuch; die Stichprobe hat nur 100 Wörter.
 - Geläufigkeit ist nicht gemessen. Eine Häufigkeitsliste mit freier Lizenz wurde nicht gefunden (Leipzig nicht
   prüfbar, DeReWo CC BY-NC).
-- Die neue mittlere Liste hat mit 7 Buchstaben nur noch rund 8.100 Wörter (alt: 20.534). Ob das für das
-  13×13-Zahlenkreuzworträtsel reicht, ist offen, bis Ticket 06 gemergt ist. Reicht es nicht, ist Kandidat 1 (CC0)
-  die Quelle mit mehr Wörtern, allerdings mit etwa zwei Dritteln Flexionsformen. Kandidat 2 bringt keine
-  nennenswert neuen Wörter, weil er aus derselben Quelle stammt wie Kandidat 4.
+- Die neue mittlere Liste hat mit 7 Buchstaben nur noch rund 8.100 Wörter (alt: 20.534). Das 13×13-Zahlenkreuz-
+  worträtsel entsteht trotzdem (siehe „Messung"). Kandidat 1 (CC0) wäre die Quelle mit mehr Wörtern, allerdings mit
+  etwa zwei Dritteln Flexionsformen.
 - Die Weitergabe der Wörter aus Kandidat 4 unterliegt CC BY-SA 4.0 (siehe `words/QUELLE.md`); der Code im Repo
   bleibt MIT.
 
 ## Dateien
 
 - `scripts/wortlisten-befund.ts`: Zählung, Stichprobe, Auszählung der Einstufungen.
+- `scripts/zahlen-messung.ts`: Messung des 13×13-Zahlenkreuzworträtsels (Seeds, Fehlschläge, Zeit, Versuche).
 - `scripts/dewiktionary-lemmata.py`: Auszug der Grundformen aus dem Wiktionary-Dump.
 - `scripts/mittelliste.ts`: leitet `words/mittel.txt` aus `words/wiktionary-lemmata.txt` ab (3 bis 7 Buchstaben).
 - `docs/wortlisten-stichproben/*.tsv`: die Stichproben mit Einstufung.
