@@ -65,3 +65,10 @@ Funktionalität: Lösungsseiten für Wortsuchen
     Und stehen unter dem Gitter von Rätsel 1 12 gesuchte Wörter
     Und stehen unter dem Gitter von Rätsel 2 8 gesuchte Wörter
     Und kommt kein gesuchtes Wort in zwei Rätseln des Hefts vor
+
+  Szenario: Eine Wortsuche ohne ein einziges Wort wird nie gedruckt
+    Angenommen die Wortliste mit 12 verschiedenen Wörtern
+    Wenn ich das Tool mit "--wortsuche 2 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Dann endet der Aufruf mit Rückgabecode 1
+    Und nennt die Fehlermeldung "Wortliste"
+    Und liegt im Ausgabeordner außer der Wortliste keine Datei

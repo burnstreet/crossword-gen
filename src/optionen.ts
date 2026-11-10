@@ -1,0 +1,30 @@
+/** Allowed range per whole-number option; options not passed are skipped. */
+const BEREICH: Record<string, [min: number, max: number]> = {
+  wortsuche: [0, Infinity],
+  zahlen: [0, Infinity],
+  // The generator keeps 32 bits of the seed, so larger seeds would repeat smaller ones.
+  seed: [0, 2 ** 32 - 1],
+  wortsucheGroesse: [4, Infinity],
+  wortsucheWoerter: [1, Infinity],
+  zahlenGroesse: [5, Infinity],
+};
+
+/** Returns a German error message for the first invalid option, or undefined. */
+export function pruefeOptionen(
+  optionen: Record<string, unknown>
+): string | undefined {
+  for (const [name, [min, max]] of Object.entries(BEREICH)) {
+    const wert = optionen[name];
+    if (wert === undefined) continue;
+    const zahl = Number(wert);
+    if (!/^\d+$/.test(String(wert)) || zahl < min || zahl > max) {
+      const flag = "--" + name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+      return max === Infinity
+        ? `${flag} muss eine ganze Zahl ab ${min} sein (Angabe: ${wert}).`
+        : `${flag} muss eine ganze Zahl von ${min} bis ${max} sein (Angabe: ${wert}).`;
+    }
+  }
+  if (!Number(optionen.wortsuche) && !Number(optionen.zahlen)) {
+    return "Keine Rätsel angefordert: --wortsuche oder --zahlen muss größer als 0 sein.";
+  }
+}

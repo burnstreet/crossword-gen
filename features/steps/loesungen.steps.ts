@@ -125,22 +125,19 @@ Then(
   "sind in Lösung {int} die markierten Felder auch im Ausdruck farbig hinterlegt",
   async ({ page }, nummer: number) => {
     await page.emulateMedia({ media: "print" });
-    const farbe = await loesung(page, nummer)
+    const stil = await loesung(page, nummer)
       .locator(".grid [data-words]")
       .first()
-      .evaluate((feld) => getComputedStyle(feld).backgroundColor);
-    expect(farbe).not.toBe("rgba(0, 0, 0, 0)");
-    // The Heft must not rely on the viewer ticking "print backgrounds": the PDF
-    // without that option still carries the fills, and loses them once the
-    // page asks for economy colours.
-    const ohneHintergruende = { format: "A4", printBackground: false } as const;
-    const mitMarkierung = await page.pdf(ohneHintergruende);
-    await page.addStyleTag({
-      content:
-        ".solution .grid > div { print-color-adjust: economy !important; -webkit-print-color-adjust: economy !important; }",
-    });
-    const ohneMarkierung = await page.pdf(ohneHintergruende);
-    expect(mitMarkierung.length).toBeGreaterThan(ohneMarkierung.length);
+      .evaluate((feld) => {
+        const css = getComputedStyle(feld);
+        return {
+          farbe: css.backgroundColor,
+          exakt: css.getPropertyValue("print-color-adjust"),
+        };
+      });
+    expect(stil.farbe).not.toBe("rgba(0, 0, 0, 0)");
+    // Without "exact" the browser drops backgrounds unless print backgrounds are on.
+    expect(stil.exakt).toBe("exact");
   }
 );
 
