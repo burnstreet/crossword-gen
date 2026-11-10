@@ -1,10 +1,13 @@
 import { cellsOf, type Wortsuche } from "./wortsuche";
+import type { Zahlenkreuzwort } from "./zahlenkreuzwort";
 
 /** A puzzle of the Heft, tagged with its type. */
-export type Raetsel = { type: "wortsuche" } & Wortsuche;
+export type Raetsel =
+  ({ type: "wortsuche" } & Wortsuche) | ({ type: "zahlen" } & Zahlenkreuzwort);
 
 const TYPE_NAMES: Record<Raetsel["type"], string> = {
   wortsuche: "Wortsuche",
+  zahlen: "Zahlenkreuzworträtsel",
 };
 
 const STYLE = `
@@ -56,6 +59,30 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
   font-size: 4.5mm;
   line-height: 7mm;
 }
+.zahlen .grid > div, .code > li {
+  position: relative;
+  border: 0.2mm solid #000;
+}
+.zahlen .grid > [data-black] {
+  background: #000;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.number {
+  position: absolute;
+  top: 0.5mm;
+  left: 0.7mm;
+  font-size: 2.8mm;
+  line-height: 1;
+}
+.code {
+  display: grid;
+  grid-template-columns: repeat(15, 12mm);
+  grid-auto-rows: 12mm;
+  margin: 8mm 0 0;
+  padding: 0;
+  list-style: none;
+}
 `;
 
 const ESCAPES: Record<string, string> = {
@@ -104,6 +131,29 @@ ${words.join("\n")}
 </ul>`;
 }
 
+function renderZahlenkreuzwort({ grid, numbers }: Zahlenkreuzwort): string {
+  const cells = grid.flatMap((letters, row) =>
+    letters.map((letter, col) => {
+      const position = `data-row="${row}" data-col="${col}"`;
+      if (letter === null) return `<div ${position} data-black></div>`;
+      const number = numbers[letter];
+      return `<div ${position} data-number="${number}" data-letter="${escapeHtml(letter)}"><span class="number">${number}</span></div>`;
+    })
+  );
+  const code = Object.values(numbers)
+    .sort((a, b) => a - b)
+    .map(
+      (number) =>
+        `<li data-number="${number}"><span class="number">${number}</span></li>`
+    );
+  return `<div class="grid" style="--size: ${grid.length}">
+${cells.join("\n")}
+</div>
+<ol class="code">
+${code.join("\n")}
+</ol>`;
+}
+
 const SOLUTIONS_PER_PAGE = 9;
 
 /** Turns the puzzles into the Heft: one self-contained HTML document. */
@@ -116,12 +166,15 @@ export function renderHeft(raetsel: readonly Raetsel[]): string {
   const pages = raetsel.map(
     (puzzle, i) => `<section class="page puzzle ${puzzle.type}">
 <h1>${titles[i]}</h1>
-${renderWortsuche(puzzle)}
+${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle) : renderWortsuche(puzzle)}
 </section>`
   );
   // Every puzzle type draws its solution as a grid; type-specific marking is CSS.
-  const solutions = raetsel.map(
-    (puzzle, i) => `<figure class="solution ${puzzle.type}">
+  // shortcut: a Zahlenkreuzworträtsel has no solution yet, add it with the solved grid and code strip.
+  const solutions = raetsel.flatMap((puzzle, i) =>
+    puzzle.type === "zahlen"
+      ? []
+      : `<figure class="solution ${puzzle.type}">
 <h2>${titles[i]}</h2>
 ${renderGrid(puzzle)}
 </figure>`

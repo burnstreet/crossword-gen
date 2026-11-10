@@ -5,12 +5,19 @@ import { renderHeft, type Raetsel } from "./heft";
 import { pruefeOptionen } from "./optionen";
 import { loadWortliste } from "./wortliste";
 import { generateWortsuche } from "./wortsuche";
+import { generateZahlenkreuzwort } from "./zahlenkreuzwort";
 import { createRng } from "./zufall";
 
 const program = new Command()
   .name("raetselheft")
   .description("Erzeugt ein Rätselheft als eigenständige HTML-Datei")
   .option("--wortsuche <n>", "Anzahl Wortsuchen", "0")
+  .option("--zahlen <n>", "Anzahl Zahlenkreuzworträtsel", "0")
+  .option(
+    "--zahlen-groesse <n>",
+    "Kantenlänge Zahlenkreuzworträtsel (ungerade)",
+    "13"
+  )
   .option("--wortsuche-groesse <n>", "Kantenlänge der Wortsuche", "20")
   .option("--wortsuche-woerter <n>", "Wörter pro Wortsuche", "12")
   .option("--seed <n>", "Seed (ohne Angabe wird einer gewürfelt)")
@@ -25,6 +32,8 @@ const program = new Command()
 // Numbers stay strings until pruefeOptionen has accepted them.
 const options = program.opts<{
   wortsuche: string;
+  zahlen: string;
+  zahlenGroesse: string;
   wortsucheGroesse: string;
   wortsucheWoerter: string;
   seed?: string;
@@ -72,6 +81,22 @@ for (let i = 0; i < Number(options.wortsuche); i++) {
   const used = new Set(wortsuche.placements.map((placement) => placement.word));
   unused = unused.filter((word) => !used.has(word));
   raetsel.push({ type: "wortsuche", ...wortsuche });
+}
+
+try {
+  for (let i = 0; i < Number(options.zahlen); i++) {
+    raetsel.push({
+      type: "zahlen",
+      ...generateZahlenkreuzwort({
+        words,
+        size: Number(options.zahlenGroesse),
+        rng,
+      }),
+    });
+  }
+} catch (fehler) {
+  console.error((fehler as Error).message);
+  process.exit(1);
 }
 
 writeFileSync(options.out, renderHeft(raetsel));
