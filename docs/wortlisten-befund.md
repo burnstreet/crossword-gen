@@ -5,14 +5,102 @@ Stand: 2026-11-10. Alle Zahlen stammen aus Listen, die für diesen Befund herunt
 
 ## Empfehlung
 
-Die mittlere Standardliste wird aus den **Grundformen des deutschen Wiktionarys** abgeleitet
-(Kandidat 4). Von je 100 zufälligen Wörtern der neuen mittleren Liste sind 92 Grundformen,
-1 Flexionsform und 3 Eigennamen. In der bisherigen mittleren Liste sind es 38 Grundformen, 41 Flexionsformen und
-6 Eigennamen. Die Liste ist mit 20.475 Wörtern (3 bis 7 Buchstaben) kleiner als die alte (36.549), hat aber bei
-3 bis 5 Buchstaben, dem Engpass des Zahlenkreuzworträtsels, fast gleich viele Wörter (6.213 statt 6.581).
+Die mittlere Standardliste besteht aus den **Grundformen des deutschen Wiktionarys (Kandidat 4), die zugleich im
+Untertitel-Korpus von FrequencyWords mindestens 50-mal vorkommen**, ohne Einträge mit vulgären oder beleidigenden
+Kennzeichnungen (Abschnitt „Geläufigkeit", dort Zahlen und Begründung). Das sind 8.362 Wörter mit 3 bis 7 Buchstaben.
+Von 100 zufälligen Wörtern der Liste kennt ein typischer Erwachsener 83, bei 15 ist es unsicher (Fachwort,
+seltenes Wort) und 2 sind unbekannt; in der Liste vor dem Häufigkeitsschnitt waren es 55, 26 und 19.
 
-Ein 13×13-Zahlenkreuzworträtsel entsteht mit der neuen Liste ohne Fehlschlag und etwas schneller als mit der
-alten (Abschnitt „Messung").
+Die erste Stufe (alle Grundformen, ohne Häufigkeitsschnitt) hatte 20.475 Wörter und von 100 Wörtern 92 Grundformen,
+1 Flexionsform und 3 Eigennamen; die bisherige mittlere Liste (vor Ticket 10) 38 Grundformen, 41 Flexionsformen und
+6 Eigennamen. Die Abschnitte „Umfang" bis „Bewertung" beschreiben diese erste Stufe und die Kandidaten.
+
+Zahlenkreuzworträtsel 13×13 und 9×9 entstehen mit der endgültigen Liste ohne Fehlschlag (Abschnitt „Geläufigkeit").
+
+## Geläufigkeit: Häufigkeitsschnitt
+
+**Quelle der Häufigkeit.** FrequencyWords von Hermit Dave (https://github.com/hermitdave/FrequencyWords), Liste
+`content/2018/de/de_full.txt` (Untertitel-Korpus OpenSubtitles 2018, 1.157.685 Wortformen in Kleinschreibung mit
+Anzahl). Lizenz laut README (https://github.com/hermitdave/FrequencyWords/blob/master/README.md): „MIT License for
+code. CC-by-sa-4.0 for content." Das ist dieselbe Lizenz wie die des Wiktionarys, die abgeleitete Liste bleibt unter
+CC BY-SA 4.0. Nicht verwendet: DeReWo (CC BY-NC), Leipzig (Lizenz nicht lesbar, siehe oben), wordfreq (nicht geprüft).
+
+**Ableitung** (alles in `scripts/`):
+
+1. `dewiktionary-lemmata.py`: Grundformen aus dem Dump, nur Einträge der deutschen Sprachsektion. Neu: Eine Seite
+   fällt weg, wenn eine Bedeutung eine vulgäre oder beleidigende Kennzeichnung trägt (`{{K|…}}`, kursive
+   Bezeichnung oder Verweis wie `[[Schimpfwort]]`; Wortstämme vulg, derb, diskriminierend, beleidigend, Schimpfwort,
+   rassistisch, obszön) oder die erste Bedeutung abwertend/pejorativ gekennzeichnet ist, außerdem ein Substantiv, das
+   aus einem so entfernten Verb entsteht (Ficken). Bedeutungen weiter hinten, die nur abwertend sind, zählen nicht,
+   sonst fielen Wörter wie Hund weg. Ergebnis: 149.586 Grundformen (rund 2.000 entfernt).
+2. `haeufigkeit-zuordnen.ts`: Jede Grundform erhält die Anzahl ihrer kleingeschriebenen Form im Korpus; Grundformen,
+   die nie vorkommen, entfallen: 88.778 bleiben (`words/wiktionary-lemmata.tsv`). Englische Wörter, die das Wiktionary
+   als deutsch führt (Yeast), kommen im Korpus selten vor und fallen so meist weg.
+3. `mittelliste.ts`: 3 bis 7 Buchstaben, normalisiert, Anzahl mindestens `MIN_STANDARD` = 50.
+
+**Schnitt gemessen.** Wörter je Länge (3 bis 7 Buchstaben) bei mehreren Mindestanzahlen
+(`wortlisten-befund.ts schwellen`):
+
+| Mindestanzahl | 3   | 4     | 5     | 6     | 7     | Summe  |
+| ------------- | --- | ----- | ----- | ----- | ----- | ------ |
+| 1             | 502 | 1.674 | 3.052 | 4.653 | 5.672 | 15.553 |
+| 10            | 467 | 1.434 | 2.372 | 3.508 | 3.872 | 11.653 |
+| 25            | 420 | 1.280 | 2.051 | 2.955 | 3.140 | 9.846  |
+| **50**        | 373 | 1.166 | 1.772 | 2.488 | 2.563 | 8.362  |
+| 100           | 311 | 985   | 1.503 | 1.985 | 1.918 | 6.702  |
+| 200           | 269 | 817   | 1.220 | 1.528 | 1.424 | 5.258  |
+| 400           | 220 | 673   | 967   | 1.139 | 1.021 | 4.020  |
+
+Zum Vergleich hatte die Liste vor dem Schnitt 523, 1.884, 3.806, 6.131 und 8.131 Wörter (20.475).
+
+**Kennt ein typischer Erwachsener das Wort?** Je Liste dieselbe Ziehung von 100 Wörtern (Seed 10, aus der
+sortierten Liste mit 3 bis 7 Buchstaben, `wortlisten-befund.ts stichprobe`), von Hand eingestuft, eine Person, ohne
+zweite Bewertung: **B** kennt ein typischer Erwachsener (Alltagswort), **U** unsicher (Fachwort, seltenes oder
+veraltetes Wort, Fremdwort, das manche kennen), **N** unbekannt, Eigenname oder nicht deutsch. Bei 100 Wörtern
+ist die Unsicherheit etwa ±8 Prozentpunkte. Dateien in `docs/wortlisten-stichproben/bekanntheit/`.
+
+| Liste                                                       | B   | U   | N   |
+| ----------------------------------------------------------- | --- | --- | --- |
+| Liste vor dem Schnitt (`aktuell`, 20.475 Wörter)            | 55  | 26  | 19  |
+| Mindestanzahl 1 (`min1`) \*                                 | 57  | 23  | 20  |
+| Mindestanzahl 25 (`min25`) \*                               | 72  | 18  | 10  |
+| Mindestanzahl 50 (`min50`) \*                               | 90  | 7   | 3   |
+| Mindestanzahl 100 (`min100`) \*                             | 86  | 11  | 3   |
+| **Mindestanzahl 50, endgültige Liste** (`min50-endgueltig`) | 83  | 15  | 2   |
+
+\* Diese vier Listen und die erste Zeile entstanden vor der Verschärfung des Filters für vulgäre und beleidigende
+Einträge (damals nur erste Bedeutung); die letzte Zeile ist die ausgelieferte Liste. Die Ziehungen unterscheiden
+sich dadurch, die Werte sind darum nur grob vergleichbar. Ab Mindestanzahl 50 flacht der Gewinn ab (90, 86 und 83
+liegen innerhalb der Unsicherheit), die Liste wird aber mit jeder Stufe kleiner; 50 ist der Kompromiss.
+
+**Schnitt gewählt: 50 für alle Längen.** Ein gelockerter Schnitt für kurze Wörter war nicht nötig:
+
+| Größe | Liste                        | Wörter | Fehlschläge von 1000 | Versuche im Mittel | Versuche max. | Median je Rätsel | Max. je Rätsel |
+| ----- | ---------------------------- | ------ | -------------------- | ------------------ | ------------- | ---------------- | -------------- |
+| 13×13 | Liste vor dem Schnitt        | 20.475 | 0                    | 1,340              | 6             | 20 ms            | 48 ms          |
+| 13×13 | endgültig (Mindestanzahl 50) | 8.362  | 0                    | 1,281              | 5             | 12 ms            | 34 ms          |
+| 9×9   | Liste vor dem Schnitt        | 20.475 | 0                    | 1,577              | 8             | 20 ms            | 50 ms          |
+| 9×9   | endgültig (Mindestanzahl 50) | 8.362  | 0                    | 1,415              | 6             | 11 ms            | 30 ms          |
+
+Gemessen mit `scripts/zahlen-messung.ts`, Seeds 1 bis 1000, wie im Abschnitt „Messung". Auch die Mindestanzahlen 1
+bis 200 ergaben vor der Verschärfung des Filters keinen Fehlschlag (13×13 und 9×9, je 1000 Seeds; mittlere Versuche
+1,25 bis 1,32 bei 13×13 und 1,35 bis 1,59 bei 9×9). Ein Heft mit 30 Wortsuchen und 30 Zahlenkreuzworträtseln entsteht
+mit der Liste ohne Fehler.
+
+**Grenzen.**
+
+- Die Häufigkeit stammt aus Filmuntertiteln: Alltags- und Umgangssprache ist überrepräsentiert, Schriftsprache und
+  Fachwörter sind unterrepräsentiert; Namen aus Filmen ändern nichts, weil nur Wiktionary-Grundformen gelten.
+  Gleichschreibung mit anderen Wörtern (Homographen, englische Wörter im deutschen Text) zählt mit.
+- Einzelne Einträge sind weiterhin grenzwertig (zum Beispiel HEI, PACE, FEED, TUNTE). Der Filter für Beleidigungen
+  prüft nur die Kennzeichnungen im Wiktionary; nicht gekennzeichnete anstößige Wörter bleiben.
+- Ob ein Wort „bekannt" ist, ist ein Urteil einer Person.
+- Der Filter für Beleidigungen liest nur den ersten Bedeutungsblock der Seite und prüft Stichwörter als Teilzeichenfolgen (`abw`, `pej`, `derb`, `vulg`); er kann daher einzelne anstößige Wörter übersehen und einzelne harmlose entfernen. Er wurde nicht weiter verfeinert, weil die Stichproben danach neu bewertet werden müssten.
+- Die Liste ist mit 8.362 Wörtern klein: bei 7 Buchstaben 2.563 Wörter. Für sehr viele Rätsel in einem Heft oder
+  größere Gitter wäre die Mindestanzahl 25 (9.846 Wörter) die nächste Stufe.
+
+Zwanzig zufällige Wörter der Liste (PowerShell `Get-Random -SetSeed 7`): GRILL GRAUSIG LEIER PULVER BRAUN ABHILFE
+KRITIK PICKEN BAGGERN EINZEL RECKEN ESSBAR KAMIN PANIK EILIG ALLTAGS WÜRZIG DRINNEN LENKER DILL.
 
 ## Kandidaten
 
@@ -60,7 +148,7 @@ Belege der Lizenzen, wörtlich aus den Primärquellen:
   (Dump vom 2026-11-01, abgerufen am 2026-11-10): Eine Seite zählt, wenn sie eine deutsche Wortart-Überschrift hat,
   deren Wortarten alle Grundformklassen sind (Substantiv, Verb, Adjektiv, Adverb, Konjunktion, Präposition,
   Pronomen, Partikel und verwandte). Überschriften für Konjugierte Form, Deklinierte Form, Toponym, Vorname,
-  Nachname, Eigenname, Abkürzung, Affix und Wortverbindung zählen nicht. Aus 1.423.063 Seiten bleiben 151.587
+  Nachname, Eigenname, Abkürzung, Affix und Wortverbindung zählen nicht. In der ersten Stufe (ohne Filter für Beleidigungen) bleiben aus 1.423.063 Seiten 151.587
   Titel (nur Buchstaben).
 - Stichprobe: Aus den nach Alphabet sortierten Wörtern mit 3 bis 7 Buchstaben jeder Liste werden mit einem
   seedbaren Zufallsgenerator (mulberry32, Seed 10) per Teilmischen nach Fisher-Yates 100 Wörter gezogen. Dasselbe
@@ -158,14 +246,19 @@ ergab für beide Listen 0 Fehlschläge und 1,151 Versuche im Mittel (höchstens 
 - `scripts/wortlisten-befund.ts`: Zählung, Stichprobe, Auszählung der Einstufungen.
 - `scripts/zahlen-messung.ts`: Messung des 13×13-Zahlenkreuzworträtsels (Seeds, Fehlschläge, Zeit, Versuche).
 - `scripts/dewiktionary-lemmata.py`: Auszug der Grundformen aus dem Wiktionary-Dump.
-- `scripts/mittelliste.ts`: leitet `words/mittel.txt` aus `words/wiktionary-lemmata.txt` ab (3 bis 7 Buchstaben).
+- `scripts/haeufigkeit-zuordnen.ts`: ordnet den Grundformen Korpus-Anzahlen zu (`words/wiktionary-lemmata.tsv`).
+- `scripts/mittelliste.ts`: leitet `words/mittel.txt` aus `words/wiktionary-lemmata.tsv` ab (3 bis 7 Buchstaben, mindestens 50 im Korpus).
 - `docs/wortlisten-stichproben/*.tsv`: die Stichproben mit Einstufung.
-- `words/wiktionary-lemmata.txt`: die 151.587 Grundformen, `words/QUELLE.md`: Quelle und Lizenz.
+- `docs/wortlisten-stichproben/bekanntheit/*.tsv`: Stichproben mit Einstufung B, U, N.
+- `words/wiktionary-lemmata.tsv`: die 88.778 Grundformen mit Korpus-Anzahl, `words/QUELLE.md`: Quelle und Lizenz.
 
 Neu erzeugen:
 
-    python -I scripts/dewiktionary-lemmata.py <dump.xml.bz2> words/wiktionary-lemmata.txt
+    python -I scripts/dewiktionary-lemmata.py <dump.xml.bz2> <lemmata.txt>
+    npx ts-node scripts/haeufigkeit-zuordnen.ts <lemmata.txt> <de_full.txt> words/wiktionary-lemmata.tsv
     npm run mittelliste
+    npx ts-node scripts/wortlisten-befund.ts schwellen words/wiktionary-lemmata.tsv
+    npx ts-node scripts/wortlisten-befund.ts stichprobe words/mittel.txt <neue-stichprobe.tsv>
     npx ts-node scripts/wortlisten-befund.ts stats <downloadVerzeichnis> <ausgabeVerzeichnis>
     npx ts-node scripts/wortlisten-befund.ts labels docs/wortlisten-stichproben
 

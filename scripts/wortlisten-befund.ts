@@ -3,8 +3,12 @@
 //   ts-node scripts/wortlisten-befund.ts stats <downloadDir> <outDir>
 //     Prints sizes, counts per length and umlaut/ss handling per candidate and writes
 //     a seeded sample of 100 words (3 to 7 letters) per candidate to <outDir>/<name>.tsv.
+//   ts-node scripts/wortlisten-befund.ts stichprobe <list.txt> <out.tsv>
+//     Draws the same seeded sample of 100 words from any list, for hand labelling.
+//   ts-node scripts/wortlisten-befund.ts schwellen <wiktionary-lemmata.tsv>
+//     Words per length (3 to 7) for several minimum corpus counts.
 //   ts-node scripts/wortlisten-befund.ts labels <dir-with-labelled-tsv>
-//     Counts the labels (G, F, E, S) in the labelled sample files.
+//     Counts the labels (G, F, E, S or B, U, N) in the labelled sample files.
 //
 // <downloadDir> holds the untrusted downloads and stays outside the repo.
 import {
@@ -164,19 +168,44 @@ function main() {
       const rows = sample(mittel).map((w) => `${w}\t`);
       writeFileSync(file, rows.join("\n") + "\n");
     }
+  } else if (cmd === "stichprobe") {
+    const words = readFileSync(a, "utf8")
+      .split("\n")
+      .filter((w) => w !== "");
+    const file = b;
+    if (existsSync(file)) throw new Error(`${file} exists`);
+    writeFileSync(
+      file,
+      sample(words)
+        .map((w) => `${w}\t`)
+        .join("\n") + "\n"
+    );
+  } else if (cmd === "schwellen") {
+    const best = new Map<string, number>();
+    for (const row of readFileSync(a, "utf8").split(/\r?\n/)) {
+      const [lemma, count] = row.split("\t");
+      const wort = lemma?.toUpperCase();
+      if (wort && /^[A-ZÄÖÜ]{3,7}$/.test(wort))
+        best.set(wort, Math.max(best.get(wort) ?? 0, Number(count)));
+    }
+    for (const min of [1, 10, 25, 50, 100, 200, 400, 800, 1600]) {
+      const perLength = [3, 4, 5, 6, 7].map(
+        (n) => [...best].filter(([w, c]) => w.length === n && c >= min).length
+      );
+      console.log(JSON.stringify({ min, perLength3to7: perLength }));
+    }
   } else if (cmd === "labels") {
     for (const f of readdirSync(a)
       .filter((f) => f.endsWith(".tsv"))
       .sort()) {
-      const counts: Record<string, number> = { G: 0, F: 0, E: 0, S: 0 };
+      const counts: Record<string, number> = {};
       const rows = readFileSync(join(a, f), "utf8")
         .split("\n")
         .filter((l) => l !== "");
       for (const row of rows) {
         const label = row.split("\t")[1];
-        if (!(label in counts))
-          throw new Error(`${f}: missing label in "${row}"`);
-        counts[label]++;
+        if (!label) throw new Error(`${f}: missing label in "${row}"`);
+        counts[label] = (counts[label] ?? 0) + 1;
       }
       console.log(f, rows.length, JSON.stringify(counts));
     }

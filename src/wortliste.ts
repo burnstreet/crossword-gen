@@ -1,5 +1,16 @@
 import { readFileSync } from "node:fs";
 
+/** Normalizes entries to upper case and drops duplicates and invalid entries. */
+export function normalisiere(zeilen: string[]): string[] {
+  return [
+    ...new Set(
+      zeilen
+        .map((zeile) => zeile.trim().toUpperCase())
+        .filter((wort) => /^[A-ZÄÖÜ]+$/.test(wort))
+    ),
+  ];
+}
+
 /** Reads a word list, one word per line. Normalizes to upper case and drops duplicates and invalid entries. */
 export function loadWortliste(path: string): string[] {
   let text: string;
@@ -8,14 +19,7 @@ export function loadWortliste(path: string): string[] {
   } catch {
     throw new Error(`Wortliste nicht gefunden: ${path}`);
   }
-  const woerter = [
-    ...new Set(
-      text
-        .split(/\r?\n/)
-        .map((zeile) => zeile.trim().toUpperCase())
-        .filter((wort) => /^[A-ZÄÖÜ]+$/.test(wort))
-    ),
-  ];
+  const woerter = normalisiere(text.split(/\r?\n/));
   if (woerter.length === 0) {
     throw new Error(
       `Die Wortliste enthält zu wenige brauchbare Wörter: ${path}`
