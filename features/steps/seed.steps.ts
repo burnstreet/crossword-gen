@@ -41,14 +41,14 @@ Then("gibt der Aufruf auf der Konsole einen Seed aus", async ({ aufruf }) => {
 Then(
   "sind die Dateien {string} und {string} bytegleich",
   async ({ aufruf }, a: string, b: string) => {
-    expect(lies(aufruf.ordner, a) === lies(aufruf.ordner, b)).toBe(true);
+    expect(lies(aufruf.ordner, a)).toEqual(lies(aufruf.ordner, b));
   }
 );
 
 Then(
   "unterscheiden sich die Dateien {string} und {string}",
   async ({ aufruf }, a: string, b: string) => {
-    expect(lies(aufruf.ordner, a) === lies(aufruf.ordner, b)).toBe(false);
+    expect(lies(aufruf.ordner, a)).not.toEqual(lies(aufruf.ordner, b));
   }
 );
 

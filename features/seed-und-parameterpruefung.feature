@@ -59,6 +59,9 @@ Funktionalität: Seed und Parameterprüfung
       | --wortsuche abc --seed 7   | --wortsuche              |
       | --wortsuche 1 --seed 1.5   | --seed                   |
       | --wortsuche 1 --seed abc   | --seed                   |
+      | --wortsuche 1e3 --seed 7   | --wortsuche              |
+      | --wortsuche 1 --seed=-1    | --seed                   |
+      | --wortsuche 1 --seed 4294967296 | --seed              |
 
   Szenario: Eine bestehende Ausgabedatei bleibt bei einem Fehler unberührt
     Angenommen eine Datei "heft.html" mit dem Inhalt "alt"
