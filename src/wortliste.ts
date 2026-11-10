@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 
+/** Every letter a word of a list can hold. */
+export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ";
+
 /** Normalizes entries to upper case and drops duplicates and invalid entries. */
 export function normalisiere(zeilen: string[]): string[] {
   return [

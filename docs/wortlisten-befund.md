@@ -204,9 +204,8 @@ und Duplikate nach Großschreibung. Umlaute bleiben in allen Listen erhalten; ß
 
 `scripts/zahlen-messung.ts` ruft den Generator (`generateZahlenkreuzwort`, mit der Mehrdeutigkeitsprüfung aus
 Ticket 08) für die Seeds 1 bis 1000 auf und misst die Zeit je Aufruf (einschließlich des Aufbaus des Wortindex).
-Die Liste dient zugleich als `words` und als `dictionary`. Die Versuche (von höchstens 50) liefert eine Kopie des
-Generators, die nur zusätzlich die Zahl der genutzten Versuche festhält; der Generator im Repo ist unverändert und
-die Kopie liegt nicht im Repo. Alte Liste: `words/mittel.txt` aus dem Stand vor diesem Ticket.
+Die Liste dient zugleich als `words` und als `dictionary`. Die Versuche (von höchstens 50) stehen im Ergebnis des
+Generators (`attempts`). Die Tabelle unten stammt aus einer Kopie des Generators, die die Versuche mitzählte. Alte Liste: `words/mittel.txt` aus dem Stand vor diesem Ticket.
 
 | Größe | Liste               | Wörter | Fehlschläge von 1000 | Versuche im Mittel | Versuche max. | Median je Rätsel | Max. je Rätsel |
 | ----- | ------------------- | ------ | -------------------- | ------------------ | ------------- | ---------------- | -------------- |
@@ -217,6 +216,28 @@ die Kopie liegt nicht im Repo. Alte Liste: `words/mittel.txt` aus dem Stand vor 
 
 Die Zeiten schwanken von Lauf zu Lauf. Ein früherer Lauf vor der Mehrdeutigkeitsprüfung (13×13, Seeds 1 bis 1000)
 ergab für beide Listen 0 Fehlschläge und 1,151 Versuche im Mittel (höchstens 4).
+
+### Schwarzfeld-Muster: Wortplätze über 7 Felder teilen
+
+Der Generator teilt jeden Wortplatz mit mehr als 7 Feldern, unabhängig vom längsten Wort der Liste. Schnitte, die
+mehr als 5 Schwarzfelder zu einem Block verbinden, nimmt er nur, wo kein anderer möglich ist. Vorher schnitt er nur Plätze, die länger
+waren als das längste Wort; mit einer Liste mit langen Wörtern blieb das 13×13-Gitter darum unfüllbar. Gemessen
+mit `scripts/zahlen-messung.ts`, Seeds 1 bis 1000 (vorher mit der langen Liste bei 13×13 nur Seeds 1 bis 100).
+„Lange Liste" ist die erste Spalte von `words/wiktionary-lemmata.tsv` (87.376 Wörter, auch über 13 Buchstaben).
+
+| Größe | Liste              | Stand   | Fehlschläge | Versuche im Mittel | Versuche max. | Schwarzfelder im Mittel | Größter Block im Mittel | Größter Block max. |
+| ----- | ------------------ | ------- | ----------- | ------------------ | ------------- | ----------------------- | ----------------------- | ------------------ |
+| 13×13 | `words/mittel.txt` | vorher  | 0           | 1,28               | 5             | 61,4                    | 10,0                    | 39                 |
+| 13×13 | `words/mittel.txt` | nachher | 0           | 1,33               | 6             | 61,4                    | 6,6                     | 17                 |
+| 9×9   | `words/mittel.txt` | vorher  | 0           | 1,42               | 6             | 27,7                    | 6,7                     | 15                 |
+| 9×9   | `words/mittel.txt` | nachher | 0           | 1,45               | 7             | 27,8                    | 5,2                     | 11                 |
+| 13×13 | lange Liste        | vorher  | 100 von 100 | –                  | –             | –                       | –                       | –                  |
+| 13×13 | lange Liste        | nachher | 0           | 1,41               | 6             | 61,3                    | 6,5                     | 15                 |
+| 9×9   | lange Liste        | vorher  | 0           | 1,73               | 13            | 16,0                    | 1,0                     | 1                  |
+| 9×9   | lange Liste        | nachher | 0           | 1,55               | 7             | 27,9                    | 5,2                     | 11                 |
+
+Bei 9×9 füllte der alte Stand das Gitter aus der langen Liste mit zehn Wörtern zu 9 Buchstaben ohne weiteres
+Schwarzfeld; jetzt haben die Wörter 3 bis 7 Buchstaben wie mit der mittleren Liste.
 
 ## Bewertung
 
@@ -244,7 +265,8 @@ ergab für beide Listen 0 Fehlschläge und 1,151 Versuche im Mittel (höchstens 
 ## Dateien
 
 - `scripts/wortlisten-befund.ts`: Zählung, Stichprobe, Auszählung der Einstufungen.
-- `scripts/zahlen-messung.ts`: Messung des 13×13-Zahlenkreuzworträtsels (Seeds, Fehlschläge, Zeit, Versuche).
+- `scripts/zahlen-messung.ts`: Messung des Zahlenkreuzworträtsels (Seeds, Fehlschläge, Zeit, Versuche,
+  Schwarzfelder, Wortlängen).
 - `scripts/dewiktionary-lemmata.py`: Auszug der Grundformen aus dem Wiktionary-Dump.
 - `scripts/haeufigkeit-zuordnen.ts`: ordnet den Grundformen Korpus-Anzahlen zu (`words/wiktionary-lemmata.tsv`).
 - `scripts/mittelliste.ts`: leitet `words/mittel.txt` aus `words/wiktionary-lemmata.tsv` ab (3 bis 7 Buchstaben, mindestens 50 im Korpus).

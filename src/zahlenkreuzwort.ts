@@ -1,3 +1,4 @@
+import { ALPHABET } from "./wortliste";
 import type { Direction, Placement } from "./wortsuche";
 import type { Rng } from "./zufall";
 
@@ -278,11 +279,10 @@ function createMatcher(
  */
 function isAmbiguous(
   filled: readonly string[],
-  dictionary: ReadonlySet<string>,
-  alphabet: readonly string[]
+  dictionary: ReadonlySet<string>
 ): boolean {
   const used = new Set(filled.join(""));
-  const unused = alphabet.filter((letter) => !used.has(letter));
+  const unused = [...ALPHABET].filter((letter) => !used.has(letter));
   return [...used].some((from) => {
     const affected = filled.filter((word) => word.includes(from));
     return unused.some((to) =>
@@ -313,14 +313,13 @@ export function generateZahlenkreuzwort({
     longest(usable);
   const matching = createMatcher(usable);
   const known = new Set(dictionary);
-  const alphabet = [...new Set(dictionary.join(""))];
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const black = generatePattern(size, maxLength, rng);
     if (!black) continue;
     const slots = slotsOf(black, size);
     const filled = fill(slots, matching, rng);
-    if (!filled || isAmbiguous(filled, known, alphabet)) continue;
+    if (!filled || isAmbiguous(filled, known)) continue;
 
     const grid: (string | null)[][] = Array.from({ length: size }, () =>
       Array(size).fill(null)
