@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { Then, WORTLISTE } from "./fixtures";
-import { leseGitter, raetselseite } from "./heft";
+import { Then, WORTLISTE, type Aufruf } from "./fixtures";
+import { leseGesuchteWoerter, leseGitter, raetselseite } from "./heft";
 
 /** A cell of a Zahlenkreuzworträtsel as the Heft exposes it. */
 type Zahlenfeld = {
@@ -11,6 +11,9 @@ type Zahlenfeld = {
   schwarz: boolean;
   zahl: string | undefined;
   buchstabe: string | undefined;
+  start: boolean;
+  /** The letter written into the cell, empty if the solver has to fill it. */
+  eingetragen: string;
   text: string;
 };
 
@@ -26,6 +29,8 @@ function leseZahlenfelder(page: Page, nummer: number): Promise<Zahlenfeld[]> {
           schwarz: "black" in daten,
           zahl: daten.number,
           buchstabe: daten.letter,
+          start: "start" in daten,
+          eingetragen: feld.querySelector(".letter")?.textContent ?? "",
           text: feld.textContent ?? "",
         };
       })
@@ -65,10 +70,64 @@ function leseCodestreifen(page: Page, nummer: number) {
     .evaluateAll((felder) =>
       felder.map((feld) => ({
         zahl: (feld as HTMLElement).dataset.number,
+        eingetragen: feld.querySelector(".letter")?.textContent ?? "",
         text: feld.textContent ?? "",
       }))
     );
 }
+
+Then("kommt kein Wort im ganzen Heft zweimal vor", async ({ page }) => {
+  const alle: string[] = [];
+  const anzahl = await page.locator("section.puzzle").count();
+  for (let nummer = 1; nummer <= anzahl; nummer++) {
+    const istZahlen = await raetselseite(page, nummer).evaluate((seite) =>
+      seite.classList.contains("zahlen")
+    );
+    alle.push(
+      ...(istZahlen
+        ? await leseWoerter(page, nummer)
+        : (await leseGesuchteWoerter(page, nummer)).map((w) => w.toUpperCase()))
+    );
+  }
+  expect(alle).not.toHaveLength(0);
+  expect(new Set(alle).size).toBe(alle.length);
+});
+
+Then(
+  "zeigt Lösung {int} das ausgefüllte Gitter und den ausgefüllten Codestreifen von Rätsel {int}",
+  async ({ page }, nummerLoesung: number, nummer: number) => {
+    const felder = await leseZahlenfelder(page, nummer);
+    const loesung = page.locator(".solution").nth(nummerLoesung - 1);
+    const gezeigt = await loesung
+      .locator(".grid [data-row]")
+      .evaluateAll((zellen) =>
+        zellen.map((zelle) => ({
+          zeile: Number((zelle as HTMLElement).dataset.row),
+          spalte: Number((zelle as HTMLElement).dataset.col),
+          text: zelle.textContent ?? "",
+        }))
+      );
+    expect(gezeigt).toEqual(
+      felder.map((feld) => ({
+        zeile: feld.zeile,
+        spalte: feld.spalte,
+        text: feld.buchstabe ?? "",
+      }))
+    );
+    const buchstabeJeZahl = new Map(
+      felder.filter((f) => !f.schwarz).map((f) => [f.zahl!, f.buchstabe!])
+    );
+    const streifen = await loesung
+      .locator(".code > li")
+      .evaluateAll((lis) =>
+        lis.map((li) => [(li as HTMLElement).dataset.number, li.textContent])
+      );
+    expect(streifen).toHaveLength(buchstabeJeZahl.size);
+    for (const [zahl, text] of streifen) {
+      expect(text).toBe(`${zahl}${buchstabeJeZahl.get(zahl!)}`);
+    }
+  }
+);
 
 Then(
   "enthält die Seite von Rätsel {int} außer Titel, Gitter und Codestreifen keinen Text",
@@ -85,10 +144,10 @@ Then(
 );
 
 Then(
-  "zeigt jedes weiße Feld von Rätsel {int} nur seine Zahl in der oberen linken Ecke",
+  "zeigt jedes weiße Feld außerhalb des Startworts von Rätsel {int} nur seine Zahl in der oberen linken Ecke",
   async ({ page }, nummer: number) => {
     const weiss = (await leseZahlenfelder(page, nummer)).filter(
-      (feld) => !feld.schwarz
+      (feld) => !feld.schwarz && !feld.start
     );
     expect(weiss).not.toHaveLength(0);
     for (const feld of weiss) {
@@ -96,7 +155,7 @@ Then(
       expect(feld.text).toBe(feld.zahl);
     }
     const lagen = await raetselseite(page, nummer)
-      .locator(".grid [data-number]")
+      .locator(".grid [data-number]:not([data-start])")
       .evaluateAll((felder) =>
         felder.map((feld) => {
           const aussen = feld.getBoundingClientRect();
@@ -153,14 +212,41 @@ Then(
   }
 );
 
+/** The scenario's word list in upper case. */
+function leseWortliste(aufruf: Aufruf): Set<string> {
+  const text = readFileSync(path.join(aufruf.ordner, WORTLISTE), "utf8");
+  return new Set(text.toUpperCase().split(/\r?\n/));
+}
+
 Then(
   "stammt jedes Wort im Zahlengitter von Rätsel {int} aus der Wortliste",
   async ({ page, aufruf }, nummer: number) => {
-    const text = readFileSync(path.join(aufruf.ordner, WORTLISTE), "utf8");
-    const liste = new Set(text.toUpperCase().split(/\r?\n/));
+    const liste = leseWortliste(aufruf);
     const woerter = await leseWoerter(page, nummer);
     expect(woerter).not.toHaveLength(0);
     for (const wort of woerter) expect(liste.has(wort), wort).toBe(true);
+  }
+);
+
+Then(
+  "lässt sich in Rätsel {int} kein Buchstabe durch einen unbenutzten ersetzen, sodass wieder nur Wörter der Wortliste entstehen",
+  async ({ page, aufruf }, nummer: number) => {
+    const liste = leseWortliste(aufruf);
+    const woerter = await leseWoerter(page, nummer);
+    expect(woerter).not.toHaveLength(0);
+    const benutzt = new Set(woerter.join(""));
+    const unbenutzt = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"].filter(
+      (buchstabe) => !benutzt.has(buchstabe)
+    );
+    for (const alt of benutzt) {
+      for (const neu of unbenutzt) {
+        const ersetzt = woerter.map((wort) => wort.split(alt).join(neu));
+        expect(
+          ersetzt.every((wort) => liste.has(wort)),
+          `${alt} könnte auch ${neu} sein`
+        ).toBe(false);
+      }
+    }
   }
 );
 
@@ -212,14 +298,12 @@ Then(
 );
 
 Then(
-  "hat der Codestreifen von Rätsel {int} genau ein leeres Feld pro verwendeter Zahl",
+  "hat der Codestreifen von Rätsel {int} genau ein Feld pro verwendeter Zahl",
   async ({ page }, nummer: number) => {
     const streifen = await leseCodestreifen(page, nummer);
     expect(streifen.map((feld) => Number(feld.zahl))).toEqual(
       await leseZahlen(page, nummer)
     );
-    // Empty apart from its number: the solver writes the letter in.
-    for (const feld of streifen) expect(feld.text).toBe(feld.zahl);
   }
 );
 
@@ -276,5 +360,111 @@ Then(
         })
       );
     expect(Math.min(...groessen)).toBeGreaterThanOrEqual(mm);
+  }
+);
+
+/** The Startwort cells and the solution letters of the grid. */
+async function leseStartwort(page: Page, nummer: number) {
+  const felder = await leseZahlenfelder(page, nummer);
+  return { felder, start: felder.filter((feld) => feld.start) };
+}
+
+Then(
+  "ist im Gitter von Rätsel {int} genau ein Startwort eingetragen",
+  async ({ page }, nummer: number) => {
+    const { start } = await leseStartwort(page, nummer);
+    expect(start.length).toBeGreaterThanOrEqual(3);
+    for (const feld of start) expect(feld.eingetragen).toBe(feld.buchstabe);
+    // The marked cells are a whole word of the grid: one line, no gap, and
+    // black or the edge on both ends.
+    const quer = start.every((feld) => feld.zeile === start[0].zeile);
+    const hoch = start.every((feld) => feld.spalte === start[0].spalte);
+    expect(quer || hoch).toBe(true);
+    const gitter = await leseLoesung(page, nummer);
+    const zeile = start[0].zeile;
+    const spalte = start[0].spalte;
+    const linie = quer ? gitter[zeile] : gitter.map((z) => z[spalte]);
+    const von = quer ? start[0].spalte : start[0].zeile;
+    const wort = start.map((feld) => feld.buchstabe).join("");
+    expect(linie.slice(von, von + start.length).join("")).toBe(wort);
+    expect(linie[von - 1] ?? " ").toBe(" ");
+    expect(linie[von + start.length] ?? " ").toBe(" ");
+  }
+);
+
+Then(
+  "zeigt kein anderes weißes Feld von Rätsel {int} einen Buchstaben",
+  async ({ page }, nummer: number) => {
+    const { felder } = await leseStartwort(page, nummer);
+    for (const feld of felder) {
+      if (!feld.schwarz && !feld.start) expect(feld.eingetragen).toBe("");
+    }
+  }
+);
+
+Then(
+  "stehen die Buchstaben des Startworts von Rätsel {int} im Codestreifen",
+  async ({ page }, nummer: number) => {
+    const { start } = await leseStartwort(page, nummer);
+    const streifen = await leseCodestreifen(page, nummer);
+    for (const feld of start) {
+      const eintrag = streifen.find((li) => li.zahl === feld.zahl);
+      expect(eintrag?.eingetragen, `Zahl ${feld.zahl}`).toBe(feld.buchstabe);
+    }
+  }
+);
+
+Then(
+  "sind alle anderen Felder des Codestreifens von Rätsel {int} leer",
+  async ({ page }, nummer: number) => {
+    const { start } = await leseStartwort(page, nummer);
+    const verraten = new Set(start.map((feld) => feld.zahl));
+    for (const li of await leseCodestreifen(page, nummer)) {
+      if (!verraten.has(li.zahl)) expect(li.text).toBe(li.zahl);
+    }
+  }
+);
+
+Then(
+  "bleiben Felder von Rätsel {int} außerhalb des Startworts leer, auch mit Zahl eines Startwortbuchstabens",
+  async ({ page }, nummer: number) => {
+    const { felder, start } = await leseStartwort(page, nummer);
+    const verraten = new Set(start.map((feld) => feld.zahl));
+    const gleich = felder.filter(
+      (feld) => !feld.schwarz && !feld.start && verraten.has(feld.zahl)
+    );
+    // A letter of the Startwort that occurs nowhere else would prove nothing.
+    expect(gleich).not.toHaveLength(0);
+    for (const feld of gleich) expect(feld.text).toBe(feld.zahl);
+  }
+);
+
+async function verschiedeneBuchstaben(page: Page, nummer: number) {
+  const { start } = await leseStartwort(page, nummer);
+  return new Set(start.map((feld) => feld.buchstabe)).size;
+}
+
+Then(
+  "hat das Startwort von Rätsel {int} mindestens {int} verschiedene Buchstaben",
+  async ({ page }, nummer: number, mindestens: number) => {
+    expect(await verschiedeneBuchstaben(page, nummer)).toBeGreaterThanOrEqual(
+      mindestens
+    );
+  }
+);
+
+Then(
+  "hat das Startwort von Rätsel {int} {int} bis {int} verschiedene Buchstaben",
+  async ({ page }, nummer: number, von: number, bis: number) => {
+    const anzahl = await verschiedeneBuchstaben(page, nummer);
+    expect(anzahl).toBeGreaterThanOrEqual(von);
+    expect(anzahl).toBeLessThanOrEqual(bis);
+  }
+);
+
+Then(
+  "hat das Startwort von Rätsel {int} genau {int} verschiedene Buchstaben",
+  async ({ page }, nummer: number, genau: number) => {
+    expect(await verschiedeneBuchstaben(page, nummer)).toBe(genau);
   }
 );

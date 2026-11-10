@@ -2,17 +2,33 @@ import { describe, expect, it } from "vitest";
 import { loadWortliste } from "../src/wortliste";
 import {
   generateZahlenkreuzwort,
+  type Stufe,
   type Zahlenkreuzwort,
 } from "../src/zahlenkreuzwort";
+import { cellsOf } from "../src/wortsuche";
 import { createRng } from "../src/zufall";
 
 const WORDS = loadWortliste("words/mittel.txt");
 const WORD_SET = new Set(WORDS);
 const SIZE = 13;
 
-function generate(seed: number, size = SIZE, words = WORDS): Zahlenkreuzwort {
-  return generateZahlenkreuzwort({ words, size, rng: createRng(seed) });
+function generate(
+  seed: number,
+  size = SIZE,
+  words = WORDS,
+  stufe?: Stufe,
+  dictionary = words
+): Zahlenkreuzwort {
+  return generateZahlenkreuzwort({
+    words,
+    dictionary,
+    size,
+    stufe,
+    rng: createRng(seed),
+  });
 }
+
+const distinct = (word: string) => new Set(word).size;
 
 // Every run of two or more white cells in a row or column, read from the grid
 // rather than from placements.
@@ -27,7 +43,41 @@ function wordsOf(grid: Zahlenkreuzwort["grid"]): string[] {
   );
 }
 
+// The letters a number could stand for instead of its own: a letter the grid
+// does not use, put in every cell of a used one, turns every word into a word
+// of the list again. Each entry reads "used>unused".
+function exchangeable(
+  grid: Zahlenkreuzwort["grid"],
+  list: ReadonlySet<string>
+): string[] {
+  const used = new Set(grid.flat().filter((letter) => letter !== null));
+  const unused = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"].filter(
+    (letter) => !used.has(letter)
+  );
+  return [...used].flatMap((from) =>
+    unused
+      .filter((to) =>
+        wordsOf(
+          grid.map((row) =>
+            row.map((letter) => (letter === from ? to : letter))
+          )
+        ).every((word) => list.has(word))
+      )
+      .map((to) => `${from}>${to}`)
+  );
+}
+
+// HAUS, MAUS and LAUS are the only words of four letters, and H, M and L
+// occur nowhere else. Places for four letters come in pairs or fours, so a
+// grid that has them holds some of the three words but never all, and the
+// letter of a missing one is exchangeable. Such a grid must not come out.
+const WITHOUT_HML = WORDS.filter(
+  (word) => word.length !== 4 && !/[HML]/.test(word)
+);
+const HAUS_MAUS_LAUS = [...WITHOUT_HML, "HAUS", "MAUS", "LAUS"];
+
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
+const TARGETED_SEEDS = SEEDS.slice(0, 50);
 const PUZZLES = SEEDS.map((seed) => generate(seed));
 
 describe("generateZahlenkreuzwort", () => {
@@ -154,6 +204,30 @@ describe("generateZahlenkreuzwort", () => {
     }
   });
 
+  it("leaves no number that could stand for an unused letter as well", () => {
+    for (const { grid } of PUZZLES) {
+      expect(exchangeable(grid, WORD_SET)).toEqual([]);
+    }
+  });
+
+  it("leaves no exchangeable letter when the list holds HAUS, MAUS and LAUS", () => {
+    const list = new Set(HAUS_MAUS_LAUS);
+    for (const seed of TARGETED_SEEDS) {
+      const { grid } = generate(seed, 9, HAUS_MAUS_LAUS);
+      expect(exchangeable(grid, list), `seed ${seed}`).toEqual([]);
+    }
+  });
+
+  it("judges ambiguity by the whole list, not only by the words it may place", () => {
+    const list = new Set(HAUS_MAUS_LAUS);
+    // LAUS is withheld, as a word used earlier in the Heft would be.
+    const placeable = [...WITHOUT_HML, "HAUS", "MAUS"];
+    for (const seed of TARGETED_SEEDS) {
+      const { grid } = generate(seed, 9, placeable, undefined, HAUS_MAUS_LAUS);
+      expect(exchangeable(grid, list), `seed ${seed}`).toEqual([]);
+    }
+  });
+
   it("gives the same puzzle for the same seed and another for another", () => {
     expect(generate(42)).toEqual(generate(42));
     expect(generate(42)).not.toEqual(generate(43));
@@ -174,5 +248,65 @@ describe("generateZahlenkreuzwort", () => {
   it("leaves the word list untouched", () => {
     const words = Object.freeze([...WORDS]);
     expect(() => generate(3, SIZE, words as string[])).not.toThrow();
+  });
+
+  describe("Startwort", () => {
+    const STUFEN: Stufe[] = ["leicht", "mittel", "schwer"];
+    // Distance of a letter count to the range a Stufe asks for.
+    const ABSTAND: Record<Stufe, (n: number) => number> = {
+      leicht: (n) => Math.max(0, 6 - n),
+      mittel: (n) => Math.max(0, 4 - n, n - 5),
+      schwer: (n) => Math.abs(n - 3),
+    };
+    const puzzles = Object.fromEntries(
+      STUFEN.map((stufe) => [
+        stufe,
+        SEEDS.slice(0, 25).map((seed) => generate(seed, SIZE, WORDS, stufe)),
+      ])
+    ) as Record<Stufe, Zahlenkreuzwort[]>;
+
+    it("is a word of the grid and lies where the grid has it", () => {
+      for (const stufe of STUFEN) {
+        for (const { grid, placements, startwort } of puzzles[stufe]) {
+          expect(placements).toContainEqual(startwort);
+          for (const [i, [row, col]] of cellsOf(startwort).entries()) {
+            expect(grid[row][col]).toBe(startwort.word[i]);
+          }
+        }
+      }
+    });
+
+    it("has the letter count of the Stufe, or the nearest the grid offers", () => {
+      for (const stufe of STUFEN) {
+        for (const { placements, startwort } of puzzles[stufe]) {
+          const best = Math.min(
+            ...placements.map(({ word }) => ABSTAND[stufe](distinct(word)))
+          );
+          expect(ABSTAND[stufe](distinct(startwort.word))).toBe(best);
+        }
+      }
+    });
+
+    it("hits the range of the Stufe in most grids", () => {
+      for (const stufe of STUFEN) {
+        const hits = puzzles[stufe].filter(
+          ({ startwort }) => ABSTAND[stufe](distinct(startwort.word)) === 0
+        );
+        expect(hits.length).toBeGreaterThan(20);
+      }
+    });
+
+    it("falls back to the nearest word when none fits the Stufe", () => {
+      const short = WORDS.filter((word) => word.length <= 5);
+      const { startwort, placements } = generate(5, SIZE, short, "leicht");
+      const most = Math.max(...placements.map(({ word }) => distinct(word)));
+      expect(most).toBeLessThan(6);
+      expect(distinct(startwort.word)).toBe(most);
+    });
+
+    it("defaults to mittel", () => {
+      expect(generate(9).stufe).toBe("mittel");
+      expect(puzzles.leicht[0].stufe).toBe("leicht");
+    });
   });
 });
