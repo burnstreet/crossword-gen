@@ -36,9 +36,9 @@ Funktionalität: Heft mit einer Wortsuche
     Dann trägt Rätsel 1 den Titel "Wortsuche 1"
     Und enthält die Seite von Rätsel 1 außer Titel, Gitter und gesuchten Wörtern keinen Text
 
-  Szenario: Die Rätselseite passt auf eine A4-Seite
+  Szenario: Rätselseite und Lösungsseite passen auf je eine A4-Seite
     Wenn ich das Heft "heft.html" öffne
-    Dann hat das gedruckte A4-PDF 1 Seite
+    Dann hat das gedruckte A4-PDF 2 Seiten
     Und läuft keine Rätselseite über eine A4-Seite hinaus
 
   Szenario: Einträge mit HTML-Zeichen gelangen nicht ins Heft

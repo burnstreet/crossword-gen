@@ -8,6 +8,7 @@ import {
   leseFelder,
   leseGesuchteWoerter,
   leseGitter,
+  pruefeKeinUeberlauf,
   raetselseite,
 } from "./heft";
 
@@ -137,26 +138,22 @@ Then(
 );
 
 Then("läuft keine Rätselseite über eine A4-Seite hinaus", async ({ page }) => {
-  const seiten = await page.locator("section.puzzle").evaluateAll((seiten) =>
-    seiten.map((seite) => {
-      const mm = (px: number) => (px * 25.4) / 96;
-      return {
-        breite: mm(seite.getBoundingClientRect().width),
-        hoehe: mm(seite.getBoundingClientRect().height),
-        ragtHinaus:
-          seite.scrollHeight > seite.clientHeight ||
-          seite.scrollWidth > seite.clientWidth,
-      };
-    })
-  );
-  expect(seiten).not.toHaveLength(0);
-  for (const seite of seiten) {
-    // The section's own size guards against a later change of the page CSS.
-    expect(seite.breite).toBeLessThanOrEqual(210.01);
-    expect(seite.hoehe).toBeLessThanOrEqual(297.01);
-    expect(seite.ragtHinaus).toBe(false);
-  }
+  await pruefeKeinUeberlauf(page, "section.puzzle");
 });
+
+Then(
+  "kommt jedes gesuchte Wort von Rätsel {int} genau einmal im Gitter vor",
+  async ({ page }, nummer: number) => {
+    const gitter = await leseGitter(page, nummer);
+    for (const wort of await leseGesuchteWoerter(page, nummer)) {
+      // A palindrome reads the same from both ends; that is one place.
+      const orte = new Set(
+        findeVorkommen(gitter, wort).map((v) => v.sort().join(";"))
+      );
+      expect(orte.size, wort).toBe(1);
+    }
+  }
+);
 
 Then(
   "stammen alle gesuchten Wörter von Rätsel {int} aus der Wortliste {string}",
