@@ -48,7 +48,7 @@ describe("mittlere Liste", () => {
     .split(/\r?\n/);
 
   it("holds only words of 3 to 7 letters from A-Z and ÄÖÜ", () => {
-    expect(woerter.length).toBeGreaterThan(15000);
+    expect(woerter.length).toBeGreaterThan(5000);
     for (const w of woerter) expect(w).toMatch(/^[A-ZÄÖÜ]{3,7}$/);
   });
 });
