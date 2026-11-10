@@ -68,6 +68,19 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+.code > li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.solution .code {
+  grid-template-columns: repeat(15, 1fr);
+  grid-auto-rows: 3.7mm;
+  width: 56mm;
+  margin-top: 2mm;
+  font-size: 2.4mm;
+}
+.solution .number { font-size: 1.4mm; top: 0.2mm; left: 0.3mm; }
 .number {
   position: absolute;
   top: 0.5mm;
@@ -131,20 +144,24 @@ ${words.join("\n")}
 </ul>`;
 }
 
-function renderZahlenkreuzwort({ grid, numbers }: Zahlenkreuzwort): string {
+/** The puzzle page leaves letters out; the solution shows them in grid and code strip. */
+function renderZahlenkreuzwort(
+  { grid, numbers }: Zahlenkreuzwort,
+  loesung = false
+): string {
   const cells = grid.flatMap((letters, row) =>
     letters.map((letter, col) => {
       const position = `data-row="${row}" data-col="${col}"`;
       if (letter === null) return `<div ${position} data-black></div>`;
       const number = numbers[letter];
-      return `<div ${position} data-number="${number}" data-letter="${escapeHtml(letter)}"><span class="number">${number}</span></div>`;
+      return `<div ${position} data-number="${number}" data-letter="${escapeHtml(letter)}">${loesung ? escapeHtml(letter) : `<span class="number">${number}</span>`}</div>`;
     })
   );
-  const code = Object.values(numbers)
-    .sort((a, b) => a - b)
+  const code = Object.entries(numbers)
+    .sort(([, a], [, b]) => a - b)
     .map(
-      (number) =>
-        `<li data-number="${number}"><span class="number">${number}</span></li>`
+      ([letter, number]) =>
+        `<li data-number="${number}"><span class="number">${number}</span>${loesung ? escapeHtml(letter) : ""}</li>`
     );
   return `<div class="grid" style="--size: ${grid.length}">
 ${cells.join("\n")}
@@ -169,14 +186,10 @@ export function renderHeft(raetsel: readonly Raetsel[]): string {
 ${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle) : renderWortsuche(puzzle)}
 </section>`
   );
-  // Every puzzle type draws its solution as a grid; type-specific marking is CSS.
-  // shortcut: a Zahlenkreuzworträtsel has no solution yet, add it with the solved grid and code strip.
-  const solutions = raetsel.flatMap((puzzle, i) =>
-    puzzle.type === "zahlen"
-      ? []
-      : `<figure class="solution ${puzzle.type}">
+  const solutions = raetsel.map(
+    (puzzle, i) => `<figure class="solution ${puzzle.type}">
 <h2>${titles[i]}</h2>
-${renderGrid(puzzle)}
+${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle, true) : renderGrid(puzzle)}
 </figure>`
   );
   for (let i = 0; i < solutions.length; i += SOLUTIONS_PER_PAGE) {
