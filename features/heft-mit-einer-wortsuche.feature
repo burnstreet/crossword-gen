@@ -1,0 +1,62 @@
+# language: de
+Funktionalität: Heft mit einer Wortsuche
+  Der Heftersteller ruft das Tool auf und bekommt eine eigenständige
+  HTML-Datei mit einer A4-Seite, auf der eine Wortsuche steht.
+
+  Grundlage:
+    Angenommen die Wortliste aus "words/small.txt"
+    Wenn ich das Tool mit "--wortsuche 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
+
+  Szenario: Der Aufruf schreibt genau eine eigenständige HTML-Datei
+    Dann endet der Aufruf mit Rückgabecode 0
+    Und liegt im Ausgabeordner außer der Wortliste nur die Datei "heft.html"
+    Und verweist das Heft "heft.html" auf keine Nebendateien
+
+  Szenario: Die Wortsuche hat ein Gitter mit 20×20 Feldern und 12 Wörtern
+    Wenn ich das Heft "heft.html" öffne
+    Dann hat das Gitter von Rätsel 1 20 Zeilen und 20 Spalten
+    Und stehen unter dem Gitter von Rätsel 1 12 gesuchte Wörter
+
+  Szenario: Jedes Feld trägt einen Buchstaben aus A–Z oder ÄÖÜ
+    Wenn ich das Heft "heft.html" öffne
+    Dann trägt jedes Feld von Rätsel 1 genau einen Buchstaben aus "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
+
+  Szenario: Die gesuchten Wörter stehen alphabetisch sortiert unter dem Gitter
+    Wenn ich das Heft "heft.html" öffne
+    Dann sind die gesuchten Wörter von Rätsel 1 alphabetisch sortiert
+    Und stammt jedes gesuchte Wort von Rätsel 1 aus der Wortliste
+
+  Szenario: Jedes gesuchte Wort ist im Gitter versteckt
+    Wenn ich das Heft "heft.html" öffne
+    Dann steht jedes gesuchte Wort von Rätsel 1 in gerader Linie im Gitter
+    Und sind die Felder jedes gesuchten Worts von Rätsel 1 als zugehörig gekennzeichnet
+
+  Szenario: Die Seite trägt nur Titel, Gitter und gesuchte Wörter
+    Wenn ich das Heft "heft.html" öffne
+    Dann trägt Rätsel 1 den Titel "Wortsuche 1"
+    Und enthält die Seite von Rätsel 1 außer Titel, Gitter und gesuchten Wörtern keinen Text
+
+  Szenario: Die Rätselseite passt auf eine A4-Seite
+    Wenn ich das Heft "heft.html" öffne
+    Dann hat das gedruckte A4-PDF 1 Seite
+    Und läuft keine Rätselseite über eine A4-Seite hinaus
+
+  Szenario: Wörter aus der Wortliste werden im HTML maskiert
+    Angenommen die Wortliste mit den Wörtern:
+      """
+      <b>fett</b>
+      <i>x</i>&lt;
+      "a'b"&<c>
+      <script>
+      """
+    Wenn ich das Tool mit "--wortsuche 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Und ich das Heft "heft.html" öffne
+    Dann stehen unter dem Gitter von Rätsel 1 genau die gesuchten Wörter:
+      """
+      "A'B"&<C>
+      <B>FETT</B>
+      <I>X</I>&LT;
+      <SCRIPT>
+      """
+    Und steht jedes gesuchte Wort von Rätsel 1 in gerader Linie im Gitter
+    Und enthält die Seite von Rätsel 1 außer Titel, Gitter und gesuchten Wörtern keinen Text
