@@ -56,7 +56,7 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann sind die Schwarzfelder von Rätsel 1 auch im Druck schwarz
-    Und sind die Felder von Gitter und Codestreifen von Rätsel 1 mindestens 8 mm groß
+    Und sind die Felder von Gitter und Codestreifen von Rätsel 1 mindestens 13 mm groß
     Und läuft keine Rätselseite über eine A4-Seite hinaus
 
   Szenario: Mehrere Zahlenkreuzworträtsel bekommen je eine Seite mit laufender Nummer
@@ -88,8 +88,56 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
   Szenario: Eine gerade Kantenlänge führt zu einer Fehlermeldung statt zu einem Heft
     Wenn ich das Tool mit "--zahlen 1 --zahlen-groesse 12 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und meldet das Tool "ungerade ganze Zahl ab 3"
+    Und nennt die Fehlermeldung "ungerade ganze Zahl ab 3"
     Und liegt im Ausgabeordner keine Datei "heft.html"
+
+  Szenario: Umlaute bekommen eigene Zahlen und ß wird zu SS
+    Angenommen die Wortliste mit den Wörtern:
+      """
+      Floß
+      Fisch
+      Organ
+      Sonne
+      Sägen
+      Henne
+      """
+    Wenn ich das Tool mit "--zahlen 1 --zahlen-groesse 5 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Und ich das Heft "heft.html" öffne
+    Dann stehen im Zahlengitter von Rätsel 1 genau die Wörter:
+      """
+      FISCH
+      FLOSS
+      HENNE
+      ORGAN
+      SÄGEN
+      SONNE
+      """
+    Und tragen in Rätsel 1 die Buchstaben "A" und "Ä" verschiedene Zahlen
+    Und bedeutet in Rätsel 1 gleiche Zahl überall denselben Buchstaben und umgekehrt
+    Und hat der Codestreifen von Rätsel 1 genau ein Feld pro verwendeter Zahl
+
+  Szenario: Die Eindeutigkeit wird auch gegen Wörter geprüft, die im Heft schon verwendet sind
+    # Vier dieser Wörter umrahmen ein 3×3-Gitter. Es gibt zwei Rahmen ohne
+    # gemeinsames Wort, einen mit ABC und einen mit AYC. Im zweiten Rätsel
+    # könnte B für Y stehen oder umgekehrt, aber nur wegen des Worts, das das
+    # erste Rätsel schon verbraucht hat.
+    Angenommen die Wortliste mit den Wörtern:
+      """
+      ABC
+      ADX
+      CFG
+      XYG
+      AYC
+      AJK
+      CLM
+      KNM
+      """
+    Wenn ich das Tool mit "--zahlen 1 --zahlen-groesse 3 --seed 7 --words woerter.txt --out eins.html" aufrufe
+    Dann endet der Aufruf mit Rückgabecode 0
+    Wenn ich das Tool mit "--zahlen 2 --zahlen-groesse 3 --seed 7 --words woerter.txt --out zwei.html" aufrufe
+    Dann endet der Aufruf mit Rückgabecode 1
+    Und nennt die Fehlermeldung "nicht eindeutig"
+    Und liegt im Ausgabeordner keine Datei "zwei.html"
 
   Szenario: Ein unfüllbares Gitter führt zu einer Fehlermeldung statt zu einem Heft
     Angenommen die Wortliste mit den Wörtern:
@@ -100,5 +148,5 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
       """
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und meldet das Tool "Nach 50 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
+    Und nennt die Fehlermeldung "Nach 50 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
     Und liegt im Ausgabeordner keine Datei "heft.html"

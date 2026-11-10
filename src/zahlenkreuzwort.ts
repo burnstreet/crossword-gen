@@ -12,6 +12,15 @@ const BUCHSTABEN: Record<Stufe, [min: number, max: number]> = {
 };
 
 export const STUFEN = Object.keys(BUCHSTABEN) as Stufe[];
+export const STANDARD_STUFE: Stufe = "mittel";
+
+/**
+ * Whether a grid of this edge length can be built. With an even edge the
+ * mirror image of a black cell at two odd coordinates is white, so no
+ * point-symmetric pattern exists.
+ */
+export const isZahlenGroesse = (size: number): boolean =>
+  Number.isInteger(size) && size >= 3 && size % 2 === 1;
 
 export type Zahlenkreuzwort = {
   stufe: Stufe;
@@ -286,12 +295,10 @@ export function generateZahlenkreuzwort({
   words,
   dictionary,
   size,
-  stufe = "mittel",
+  stufe = STANDARD_STUFE,
   rng,
 }: ZahlenkreuzwortOptions): Zahlenkreuzwort {
-  // With an even edge the mirror image of a black cell at two odd coordinates
-  // is white, so no point-symmetric pattern exists.
-  if (!Number.isInteger(size) || size < 3 || size % 2 === 0) {
+  if (!isZahlenGroesse(size)) {
     throw new Error(
       `Die Kantenlänge des Zahlenkreuzworträtsels muss eine ungerade ganze Zahl ab 3 sein: ${size}`
     );

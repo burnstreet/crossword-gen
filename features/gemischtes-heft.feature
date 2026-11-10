@@ -54,6 +54,7 @@ Funktionalität: Gemischtes Heft
     Und ich das Heft "heft.html" öffne
     Dann hat Lösungsseite 1 9 Lösungen in 3 Zeilen und 3 Spalten
     Und hat Lösungsseite 2 1 Lösungen in 1 Zeilen und 1 Spalten
+    Und beginnen auf Lösungsseite 1 die Gitter jeder Zeile auf gleicher Höhe
     Und läuft keine Lösungsseite über eine A4-Seite hinaus
 
   Szenario: Die Seitenzahl zählt Rätsel beider Typen

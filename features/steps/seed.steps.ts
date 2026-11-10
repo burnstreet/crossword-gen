@@ -1,8 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
-import { Given, When, Then, WORTLISTE } from "./fixtures";
+import { Given, When, Then, WORTLISTE, rufeToolAuf } from "./fixtures";
 
 const lies = (ordner: string, datei: string) =>
   readFileSync(path.join(ordner, datei), "utf8");
@@ -21,16 +20,7 @@ When(
   async ({ aufruf }, args: string) => {
     const seed = SEED_AUSGABE.exec(aufruf.stdout)?.[1];
     expect(seed, "kein Seed auf der Konsole").toBeDefined();
-    const lauf = spawnSync(
-      process.execPath,
-      [path.resolve("dist/index.js"), ...args.split(/\s+/), "--seed", seed!],
-      { cwd: aufruf.ordner, encoding: "utf8" }
-    );
-    Object.assign(aufruf, {
-      status: lauf.status,
-      stdout: lauf.stdout,
-      stderr: lauf.stderr,
-    });
+    rufeToolAuf(aufruf, [...args.split(/\s+/), "--seed", seed!]);
   }
 );
 

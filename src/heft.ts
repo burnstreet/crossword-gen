@@ -61,7 +61,17 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
   gap: 6mm;
 }
 .solution { margin: 0; }
-.solution h2 { margin: 0 0 2mm; font-size: 4mm; line-height: 5mm; text-align: center; }
+.solution h2 {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Room for two lines, so grids beside each other start level. */
+  height: 10mm;
+  margin: 0 0 2mm;
+  font-size: 4mm;
+  line-height: 5mm;
+  text-align: center;
+}
 .solution .grid { --edge: 56mm; border-width: 0.3mm; }
 .solution .grid > div[data-words] {
   background: #ffd23f;
@@ -116,8 +126,9 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
 }
 .code {
   display: grid;
-  grid-template-columns: repeat(15, 12mm);
-  grid-auto-rows: 12mm;
+  grid-template-columns: repeat(12, 15mm);
+  grid-auto-rows: 15mm;
+  font-size: 9mm;
   margin: 8mm 0 0;
   padding: 0;
   list-style: none;
@@ -239,23 +250,34 @@ const SOLUTIONS_PER_PAGE = 9;
 
 /** Turns the puzzles into the Heft: one self-contained HTML document. */
 export function renderHeft(raetsel: readonly Raetsel[]): string {
-  const numbers: Partial<Record<Raetsel["type"], number>> = {};
-  const titles = raetsel.map((puzzle) => {
-    const number = (numbers[puzzle.type] = (numbers[puzzle.type] ?? 0) + 1);
-    const stufe =
-      puzzle.type === "zahlen" ? ` (${escapeHtml(puzzle.stufe)})` : "";
-    return `${TYPE_NAMES[puzzle.type]} ${number}${stufe}`;
+  const counts: Partial<Record<Raetsel["type"], number>> = {};
+  const parts = raetsel.map((puzzle) => {
+    const count = (counts[puzzle.type] = (counts[puzzle.type] ?? 0) + 1);
+    const title = `${TYPE_NAMES[puzzle.type]} ${count}`;
+    return puzzle.type === "zahlen"
+      ? {
+          type: puzzle.type,
+          title: `${title} (${escapeHtml(puzzle.stufe)})`,
+          page: renderZahlenkreuzwort(puzzle),
+          solution: renderZahlenkreuzwort(puzzle, true),
+        }
+      : {
+          type: puzzle.type,
+          title,
+          page: renderWortsuche(puzzle),
+          solution: renderGrid(puzzle),
+        };
   });
-  const pages = raetsel.map(
-    (puzzle, i) => `<section class="page puzzle ${puzzle.type}">
-<h1>${titles[i]}</h1>
-${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle) : renderWortsuche(puzzle)}
+  const pages = parts.map(
+    ({ type, title, page }) => `<section class="page puzzle ${type}">
+<h1>${title}</h1>
+${page}
 </section>`
   );
-  const solutions = raetsel.map(
-    (puzzle, i) => `<figure class="solution ${puzzle.type}">
-<h2>${titles[i]}</h2>
-${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle, true) : renderGrid(puzzle)}
+  const solutions = parts.map(
+    ({ type, title, solution }) => `<figure class="solution ${type}">
+<h2>${title}</h2>
+${solution}
 </figure>`
   );
   for (let i = 0; i < solutions.length; i += SOLUTIONS_PER_PAGE) {

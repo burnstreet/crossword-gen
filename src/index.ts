@@ -1,11 +1,11 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { Command } from "commander";
-import { renderHeft, type Raetsel } from "./heft";
+import { renderHeft } from "./heft";
 import { pruefeOptionen } from "./optionen";
+import { generateRaetsel } from "./raetsel";
 import { loadWortliste } from "./wortliste";
-import { generateWortsuche } from "./wortsuche";
-import { generateZahlenkreuzwort, type Stufe } from "./zahlenkreuzwort";
+import { STANDARD_STUFE, type Stufe } from "./zahlenkreuzwort";
 import { createRng } from "./zufall";
 
 const program = new Command()
@@ -21,7 +21,7 @@ const program = new Command()
   .option(
     "--schwierigkeit <stufe>",
     "Stufe: leicht, mittel oder schwer",
-    "mittel"
+    STANDARD_STUFE
   )
   .option("--wortsuche-groesse <n>", "Kantenlänge der Wortsuche", "20")
   .option("--wortsuche-woerter <n>", "Wörter pro Wortsuche", "12")
@@ -46,7 +46,6 @@ const options = program.opts<{
   words: string;
   out: string;
 }>();
-
 const fehler = pruefeOptionen(options);
 if (fehler) {
   console.error(fehler);
@@ -60,67 +59,25 @@ const seed =
     : Number(options.seed);
 if (options.seed === undefined) console.log(`Seed: ${seed}`);
 
-const rng = createRng(seed);
-let words: string[];
+let heft: string;
 try {
-  words = loadWortliste(options.words);
-} catch (fehler) {
-  console.error((fehler as Error).message);
+  const raetsel = generateRaetsel(
+    {
+      wortsuche: Number(options.wortsuche),
+      zahlen: Number(options.zahlen),
+      wortsucheGroesse: Number(options.wortsucheGroesse),
+      wortsucheWoerter: Number(options.wortsucheWoerter),
+      zahlenGroesse: Number(options.zahlenGroesse),
+      stufe: options.schwierigkeit,
+    },
+    loadWortliste(options.words),
+    createRng(seed)
+  );
+  heft = renderHeft(raetsel);
+} catch (error) {
+  console.error((error as Error).message);
   process.exit(1);
 }
-const raetsel: Raetsel[] = [];
-// Types alternate, Wortsuche first; once one type is used up the other follows.
-const reihenfolge: ("wortsuche" | "zahlen")[] = [];
-for (
-  let i = 0;
-  i < Math.max(Number(options.wortsuche), Number(options.zahlen));
-  i++
-) {
-  if (i < Number(options.wortsuche)) reihenfolge.push("wortsuche");
-  if (i < Number(options.zahlen)) reihenfolge.push("zahlen");
-}
-// A word used in one puzzle stays out of all later ones, whatever their type.
-let unused = words;
-let wortsuchen = 0;
-try {
-  for (const type of reihenfolge) {
-    const puzzle: Raetsel =
-      type === "wortsuche"
-        ? {
-            type,
-            ...generateWortsuche({
-              words: unused,
-              size: Number(options.wortsucheGroesse),
-              wordCount: Number(options.wortsucheWoerter),
-              rng,
-            }),
-          }
-        : {
-            type,
-            ...generateZahlenkreuzwort({
-              words: unused,
-              dictionary: words,
-              size: Number(options.zahlenGroesse),
-              stufe: options.schwierigkeit,
-              rng,
-            }),
-          };
-    if (type === "wortsuche") wortsuchen++;
-    if (type === "wortsuche" && puzzle.placements.length === 0) {
-      console.error(
-        `Die Wortliste reicht nicht für ${options.wortsuche} Wortsuchen: Wortsuche ${wortsuchen} hätte kein einziges Wort. Es wurde kein Heft geschrieben.`
-      );
-      process.exit(1);
-    }
-    const used = new Set(puzzle.placements.map((placement) => placement.word));
-    unused = unused.filter((word) => !used.has(word));
-    raetsel.push(puzzle);
-  }
-} catch (fehler) {
-  console.error((fehler as Error).message);
-  process.exit(1);
-}
-const heft = renderHeft(raetsel);
 try {
   writeFileSync(options.out, heft);
 } catch {

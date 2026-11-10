@@ -1,8 +1,14 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { expect, type Page } from "@playwright/test";
-import { Then, WORTLISTE, type Aufruf } from "./fixtures";
-import { leseGesuchteWoerter, leseGitter, loesung, raetselseite } from "./heft";
+import { Then, leseWortliste } from "./fixtures";
+import {
+  leseDruckfarben,
+  leseGesuchteWoerter,
+  leseGitter,
+  leseUebrigenText,
+  loesung,
+  mm,
+  raetselseite,
+} from "./heft";
 
 /** A cell of a Zahlenkreuzworträtsel as the Heft exposes it. */
 type Zahlenfeld = {
@@ -97,8 +103,8 @@ Then(
   "zeigt Lösung {int} das ausgefüllte Gitter und den ausgefüllten Codestreifen von Rätsel {int}",
   async ({ page }, nummerLoesung: number, nummer: number) => {
     const felder = await leseZahlenfelder(page, nummer);
-    const loesung = page.locator(".solution").nth(nummerLoesung - 1);
-    const gezeigt = await loesung
+    const figur = loesung(page, nummerLoesung);
+    const gezeigt = await figur
       .locator(".grid [data-row]")
       .evaluateAll((zellen) =>
         zellen.map((zelle) => ({
@@ -117,7 +123,7 @@ Then(
     const buchstabeJeZahl = new Map(
       felder.filter((f) => !f.schwarz).map((f) => [f.zahl!, f.buchstabe!])
     );
-    const streifen = await loesung
+    const streifen = await figur
       .locator(".code > li")
       .evaluateAll((lis) =>
         lis.map((li) => [(li as HTMLElement).dataset.number, li.textContent])
@@ -132,14 +138,7 @@ Then(
 Then(
   "enthält die Seite von Rätsel {int} außer Titel, Gitter und Codestreifen keinen Text",
   async ({ page }, nummer: number) => {
-    const rest = await raetselseite(page, nummer).evaluate((seite) => {
-      const kopie = seite.cloneNode(true) as HTMLElement;
-      kopie
-        .querySelectorAll("h1, .grid, .code")
-        .forEach((teil) => teil.remove());
-      return kopie.textContent;
-    });
-    expect(rest?.trim()).toBe("");
+    expect(await leseUebrigenText(page, nummer, "h1, .grid, .code")).toBe("");
   }
 );
 
@@ -211,12 +210,6 @@ Then(
     expect(zahlen).toEqual(zahlen.map((_, i) => i + 1));
   }
 );
-
-/** The scenario's word list in upper case. */
-function leseWortliste(aufruf: Aufruf): Set<string> {
-  const text = readFileSync(path.join(aufruf.ordner, WORTLISTE), "utf8");
-  return new Set(text.toUpperCase().split(/\r?\n/));
-}
 
 Then(
   "stammt jedes Wort im Zahlengitter von Rätsel {int} aus der Wortliste",
@@ -328,19 +321,10 @@ Then(
 Then(
   "sind die Schwarzfelder von Rätsel {int} auch im Druck schwarz",
   async ({ page }, nummer: number) => {
-    await page.emulateMedia({ media: "print" });
-    const stile = await raetselseite(page, nummer)
-      .locator(".grid [data-black]")
-      .evaluateAll((felder) =>
-        felder.map((feld) => {
-          const stil = getComputedStyle(feld);
-          return {
-            farbe: stil.backgroundColor,
-            // Without "exact" the browser drops backgrounds when printing.
-            druck: stil.getPropertyValue("print-color-adjust"),
-          };
-        })
-      );
+    const stile = await leseDruckfarben(
+      page,
+      raetselseite(page, nummer).locator(".grid [data-black]")
+    );
     expect(stile).not.toHaveLength(0);
     for (const stil of stile) {
       expect(stil).toEqual({ farbe: "rgb(0, 0, 0)", druck: "exact" });
@@ -350,29 +334,28 @@ Then(
 
 Then(
   "sind die Felder von Gitter und Codestreifen von Rätsel {int} mindestens {int} mm groß",
-  async ({ page }, nummer: number, mm: number) => {
+  async ({ page }, nummer: number, mindestens: number) => {
     const groessen = await raetselseite(page, nummer)
       .locator(".grid [data-row], .code > li")
       .evaluateAll((felder) =>
         felder.map((feld) => {
           const { width, height } = feld.getBoundingClientRect();
-          return (Math.min(width, height) * 25.4) / 96;
+          return Math.min(width, height);
         })
       );
-    expect(Math.min(...groessen)).toBeGreaterThanOrEqual(mm);
+    expect(mm(Math.min(...groessen))).toBeGreaterThanOrEqual(mindestens);
   }
 );
 
-/** The Startwort cells and the solution letters of the grid. */
+/** The cells of the Startwort. */
 async function leseStartwort(page: Page, nummer: number) {
-  const felder = await leseZahlenfelder(page, nummer);
-  return { felder, start: felder.filter((feld) => feld.start) };
+  return (await leseZahlenfelder(page, nummer)).filter((feld) => feld.start);
 }
 
 Then(
   "ist im Gitter von Rätsel {int} genau ein Startwort eingetragen",
   async ({ page }, nummer: number) => {
-    const { start } = await leseStartwort(page, nummer);
+    const start = await leseStartwort(page, nummer);
     expect(start.length).toBeGreaterThanOrEqual(3);
     for (const feld of start) expect(feld.eingetragen).toBe(feld.buchstabe);
     // The marked cells are a whole word of the grid: one line, no gap, and
@@ -395,7 +378,7 @@ Then(
 Then(
   "zeigt kein anderes weißes Feld von Rätsel {int} einen Buchstaben",
   async ({ page }, nummer: number) => {
-    const { felder } = await leseStartwort(page, nummer);
+    const felder = await leseZahlenfelder(page, nummer);
     for (const feld of felder) {
       if (!feld.schwarz && !feld.start) expect(feld.eingetragen).toBe("");
     }
@@ -405,7 +388,7 @@ Then(
 Then(
   "stehen die Buchstaben des Startworts von Rätsel {int} im Codestreifen",
   async ({ page }, nummer: number) => {
-    const { start } = await leseStartwort(page, nummer);
+    const start = await leseStartwort(page, nummer);
     const streifen = await leseCodestreifen(page, nummer);
     for (const feld of start) {
       const eintrag = streifen.find((li) => li.zahl === feld.zahl);
@@ -417,7 +400,7 @@ Then(
 Then(
   "sind alle anderen Felder des Codestreifens von Rätsel {int} leer",
   async ({ page }, nummer: number) => {
-    const { start } = await leseStartwort(page, nummer);
+    const start = await leseStartwort(page, nummer);
     const verraten = new Set(start.map((feld) => feld.zahl));
     for (const li of await leseCodestreifen(page, nummer)) {
       if (!verraten.has(li.zahl)) expect(li.text).toBe(li.zahl);
@@ -428,7 +411,8 @@ Then(
 Then(
   "bleiben Felder von Rätsel {int} außerhalb des Startworts leer, auch mit Zahl eines Startwortbuchstabens",
   async ({ page }, nummer: number) => {
-    const { felder, start } = await leseStartwort(page, nummer);
+    const felder = await leseZahlenfelder(page, nummer);
+    const start = felder.filter((feld) => feld.start);
     const verraten = new Set(start.map((feld) => feld.zahl));
     const gleich = felder.filter(
       (feld) => !feld.schwarz && !feld.start && verraten.has(feld.zahl)
@@ -440,7 +424,7 @@ Then(
 );
 
 async function verschiedeneBuchstaben(page: Page, nummer: number) {
-  const { start } = await leseStartwort(page, nummer);
+  const start = await leseStartwort(page, nummer);
   return new Set(start.map((feld) => feld.buchstabe)).size;
 }
 
@@ -476,7 +460,6 @@ Then(
       .locator(".code > li")
       .evaluateAll((lis) =>
         lis.map((li) => {
-          const mm = (px: number) => (px * 25.4) / 96;
           const lage = (teil: Element) => {
             const text = document.createRange();
             text.selectNodeContents(teil);
@@ -486,7 +469,7 @@ Then(
               bottom,
               left,
               right,
-              schrift: mm(parseFloat(getComputedStyle(teil).fontSize)),
+              schrift: parseFloat(getComputedStyle(teil).fontSize),
             };
           };
           return {
@@ -509,8 +492,29 @@ Then(
       expect(Math.max(zahl.right, buchstabe.right)).toBeLessThanOrEqual(
         feld.right
       );
-      expect(zahl.schrift).toBeGreaterThanOrEqual(mmZahl);
-      expect(buchstabe.schrift).toBeGreaterThanOrEqual(mmBuchstabe);
+      expect(mm(zahl.schrift)).toBeGreaterThanOrEqual(mmZahl);
+      expect(mm(buchstabe.schrift)).toBeGreaterThanOrEqual(mmBuchstabe);
     }
+  }
+);
+
+Then(
+  "stehen im Zahlengitter von Rätsel {int} genau die Wörter:",
+  async ({ page }, nummer: number, woerter: string) => {
+    expect((await leseWoerter(page, nummer)).sort()).toEqual(
+      woerter.split("\n").sort()
+    );
+  }
+);
+
+Then(
+  "tragen in Rätsel {int} die Buchstaben {string} und {string} verschiedene Zahlen",
+  async ({ page }, nummer: number, a: string, b: string) => {
+    const felder = await leseZahlenfelder(page, nummer);
+    const zahl = (buchstabe: string) =>
+      felder.find((feld) => feld.buchstabe === buchstabe)?.zahl;
+    expect(zahl(a)).toBeDefined();
+    expect(zahl(b)).toBeDefined();
+    expect(zahl(a)).not.toBe(zahl(b));
   }
 );

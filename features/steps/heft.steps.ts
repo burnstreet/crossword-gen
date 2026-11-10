@@ -2,12 +2,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect } from "@playwright/test";
-import { When, Then, WORTLISTE } from "./fixtures";
+import { When, Then, leseWortliste } from "./fixtures";
 import {
   findeVorkommen,
   leseFelder,
   leseGesuchteWoerter,
   leseGitter,
+  leseUebrigenText,
+  mm,
   pruefeKeinUeberlauf,
   raetselseite,
 } from "./heft";
@@ -20,7 +22,8 @@ Then(
   "hat das Gitter von Rätsel {int} {int} Zeilen und {int} Spalten",
   async ({ page }, nummer: number, zeilen: number, spalten: number) => {
     const gitter = await leseGitter(page, nummer);
-    expect(gitter.map((zeile) => zeile.filter(() => true).length)).toEqual(
+    // Object.keys counts the cells that are there; length would count gaps.
+    expect(gitter.map((zeile) => Object.keys(zeile).length)).toEqual(
       Array(zeilen).fill(spalten)
     );
   }
@@ -71,11 +74,9 @@ Then(
 Then(
   "stammt jedes gesuchte Wort von Rätsel {int} aus der Wortliste",
   async ({ page, aufruf }, nummer: number) => {
-    const liste = readFileSync(path.join(aufruf.ordner, WORTLISTE), "utf8")
-      .toUpperCase()
-      .split(/\r?\n/);
+    const liste = leseWortliste(aufruf);
     for (const wort of await leseGesuchteWoerter(page, nummer)) {
-      expect(liste).toContain(wort);
+      expect(liste.has(wort), wort).toBe(true);
     }
   }
 );
@@ -116,14 +117,7 @@ Then(
 Then(
   "enthält die Seite von Rätsel {int} außer Titel, Gitter und gesuchten Wörtern keinen Text",
   async ({ page }, nummer: number) => {
-    const rest = await raetselseite(page, nummer).evaluate((seite) => {
-      const kopie = seite.cloneNode(true) as HTMLElement;
-      kopie
-        .querySelectorAll("h1, .grid, .words")
-        .forEach((teil) => teil.remove());
-      return kopie.textContent;
-    });
-    expect(rest?.trim()).toBe("");
+    expect(await leseUebrigenText(page, nummer, "h1, .grid, .words")).toBe("");
   }
 );
 
@@ -205,10 +199,10 @@ Then(
 
 Then(
   "ist die Schrift der gesuchten Wörter von Rätsel {int} mindestens {int} mm groß",
-  async ({ page }, nummer: number, mm: number) => {
+  async ({ page }, nummer: number, mindestens: number) => {
     const px = await raetselseite(page, nummer)
       .locator(".words")
       .evaluate((liste) => parseFloat(getComputedStyle(liste).fontSize));
-    expect((px * 25.4) / 96).toBeGreaterThanOrEqual(mm - 0.01);
+    expect(mm(px)).toBeGreaterThanOrEqual(mindestens - 0.01);
   }
 );

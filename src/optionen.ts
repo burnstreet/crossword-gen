@@ -1,5 +1,5 @@
 import { MAX_WORTSUCHE_WOERTER } from "./heft";
-import { STUFEN } from "./zahlenkreuzwort";
+import { STUFEN, isZahlenGroesse } from "./zahlenkreuzwort";
 
 /** Allowed range per whole-number option; options not passed are skipped. */
 const BEREICH: Record<string, [min: number, max: number]> = {
@@ -9,8 +9,9 @@ const BEREICH: Record<string, [min: number, max: number]> = {
   seed: [0, 2 ** 32 - 1],
   wortsucheGroesse: [4, Infinity],
   wortsucheWoerter: [1, Infinity],
-  zahlenGroesse: [3, Infinity],
 };
+
+const GANZE_ZAHL = /^\d+$/;
 
 /** Returns a German error message for the first invalid option, or undefined. */
 export function pruefeOptionen(
@@ -20,7 +21,7 @@ export function pruefeOptionen(
     const wert = optionen[name];
     if (wert === undefined) continue;
     const zahl = Number(wert);
-    if (!/^\d+$/.test(String(wert)) || zahl < min || zahl > max) {
+    if (!GANZE_ZAHL.test(String(wert)) || zahl < min || zahl > max) {
       const flag = "--" + name.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
       return max === Infinity
         ? `${flag} muss eine ganze Zahl ab ${min} sein (Angabe: ${wert}).`
@@ -34,12 +35,12 @@ export function pruefeOptionen(
   if (stufe !== undefined && !(STUFEN as readonly unknown[]).includes(stufe)) {
     return `--schwierigkeit muss leicht, mittel oder schwer sein (Angabe: ${stufe}).`;
   }
-  // With an even edge the lattice is not point-symmetric and the fill dead-ends.
+  const groesse = optionen.zahlenGroesse;
   if (
-    optionen.zahlenGroesse !== undefined &&
-    Number(optionen.zahlenGroesse) % 2 === 0
+    groesse !== undefined &&
+    !(GANZE_ZAHL.test(String(groesse)) && isZahlenGroesse(Number(groesse)))
   ) {
-    return `--zahlen-groesse muss eine ungerade ganze Zahl ab 3 sein (Angabe: ${optionen.zahlenGroesse}).`;
+    return `--zahlen-groesse muss eine ungerade ganze Zahl ab 3 sein (Angabe: ${groesse}).`;
   }
   if (!Number(optionen.wortsuche) && !Number(optionen.zahlen)) {
     return "Keine Rätsel angefordert: --wortsuche oder --zahlen muss größer als 0 sein.";

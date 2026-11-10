@@ -78,15 +78,22 @@ export function loesung(page: Page, nummer: number): Locator {
   return page.locator(".solution").nth(nummer - 1);
 }
 
+/** The solutions on the n-th solutions page. */
+export function loesungenAufSeite(page: Page, nummer: number): Locator {
+  return page
+    .locator("section.solutions")
+    .nth(nummer - 1)
+    .locator(".solution");
+}
+
 /** Every page matching the selector is at most A4 and holds all its content. */
 export async function pruefeKeinUeberlauf(page: Page, selector: string) {
   const seiten = await page.locator(selector).evaluateAll((seiten) =>
     seiten.map((seite) => {
       const rahmen = seite.getBoundingClientRect();
-      const mm = (px: number) => (px * 25.4) / 96;
       return {
-        breite: mm(rahmen.width),
-        hoehe: mm(rahmen.height),
+        breite: rahmen.width,
+        hoehe: rahmen.height,
         ragtHinaus:
           seite.scrollHeight > seite.clientHeight ||
           seite.scrollWidth > seite.clientWidth ||
@@ -100,8 +107,41 @@ export async function pruefeKeinUeberlauf(page: Page, selector: string) {
   expect(seiten).not.toHaveLength(0);
   for (const seite of seiten) {
     // The section's own size guards against a later change of the page CSS.
-    expect(seite.breite).toBeLessThanOrEqual(210.01);
-    expect(seite.hoehe).toBeLessThanOrEqual(297.01);
+    expect(mm(seite.breite)).toBeLessThanOrEqual(210.01);
+    expect(mm(seite.hoehe)).toBeLessThanOrEqual(297.01);
     expect(seite.ragtHinaus).toBe(false);
   }
+}
+
+/** CSS pixels, as the browser measures, in millimetres. */
+export const mm = (px: number) => (px * 25.4) / 96;
+
+/** What the puzzle page says beside the parts matching the selector. */
+export function leseUebrigenText(
+  page: Page,
+  nummer: number,
+  selector: string
+): Promise<string> {
+  return raetselseite(page, nummer).evaluate((seite, selector) => {
+    const kopie = seite.cloneNode(true) as HTMLElement;
+    kopie.querySelectorAll(selector).forEach((teil) => teil.remove());
+    return kopie.textContent?.trim() ?? "";
+  }, selector);
+}
+
+/**
+ * Background colour of each cell under print media and its
+ * print-color-adjust; without "exact" the browser drops backgrounds in print.
+ */
+export async function leseDruckfarben(page: Page, felder: Locator) {
+  await page.emulateMedia({ media: "print" });
+  return felder.evaluateAll((felder) =>
+    felder.map((feld) => {
+      const stil = getComputedStyle(feld);
+      return {
+        farbe: stil.backgroundColor,
+        druck: stil.getPropertyValue("print-color-adjust"),
+      };
+    })
+  );
 }

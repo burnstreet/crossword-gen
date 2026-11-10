@@ -70,5 +70,5 @@ Funktionalität: Lösungsseiten für Wortsuchen
     Angenommen die Wortliste mit 12 verschiedenen Wörtern
     Wenn ich das Tool mit "--wortsuche 2 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und nennt die Fehlermeldung "Wortliste"
+    Und nennt die Fehlermeldung "Wortsuche 2 hätte kein einziges Wort"
     Und liegt im Ausgabeordner außer der Wortliste keine Datei
