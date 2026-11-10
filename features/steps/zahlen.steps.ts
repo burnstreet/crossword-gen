@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { Then, WORTLISTE } from "./fixtures";
-import { leseGitter, raetselseite } from "./heft";
+import { leseGesuchteWoerter, leseGitter, raetselseite } from "./heft";
 
 /** A cell of a Zahlenkreuzworträtsel as the Heft exposes it. */
 type Zahlenfeld = {
@@ -69,6 +69,59 @@ function leseCodestreifen(page: Page, nummer: number) {
       }))
     );
 }
+
+Then("kommt kein Wort im ganzen Heft zweimal vor", async ({ page }) => {
+  const alle: string[] = [];
+  const anzahl = await page.locator("section.puzzle").count();
+  for (let nummer = 1; nummer <= anzahl; nummer++) {
+    const istZahlen = await raetselseite(page, nummer).evaluate((seite) =>
+      seite.classList.contains("zahlen")
+    );
+    alle.push(
+      ...(istZahlen
+        ? await leseWoerter(page, nummer)
+        : (await leseGesuchteWoerter(page, nummer)).map((w) => w.toUpperCase()))
+    );
+  }
+  expect(alle).not.toHaveLength(0);
+  expect(new Set(alle).size).toBe(alle.length);
+});
+
+Then(
+  "zeigt Lösung {int} das ausgefüllte Gitter und den ausgefüllten Codestreifen von Rätsel {int}",
+  async ({ page }, nummerLoesung: number, nummer: number) => {
+    const felder = await leseZahlenfelder(page, nummer);
+    const loesung = page.locator(".solution").nth(nummerLoesung - 1);
+    const gezeigt = await loesung
+      .locator(".grid [data-row]")
+      .evaluateAll((zellen) =>
+        zellen.map((zelle) => ({
+          zeile: Number((zelle as HTMLElement).dataset.row),
+          spalte: Number((zelle as HTMLElement).dataset.col),
+          text: zelle.textContent ?? "",
+        }))
+      );
+    expect(gezeigt).toEqual(
+      felder.map((feld) => ({
+        zeile: feld.zeile,
+        spalte: feld.spalte,
+        text: feld.buchstabe ?? "",
+      }))
+    );
+    const buchstabeJeZahl = new Map(
+      felder.filter((f) => !f.schwarz).map((f) => [f.zahl!, f.buchstabe!])
+    );
+    const streifen = await loesung
+      .locator(".code > li")
+      .evaluateAll((lis) =>
+        lis.map((li) => [(li as HTMLElement).dataset.number, li.textContent])
+      );
+    expect(streifen).toHaveLength(buchstabeJeZahl.size);
+    for (const [zahl, text] of streifen) {
+      expect(text).toBe(`${zahl}${buchstabeJeZahl.get(zahl!)}`);
+    }
+  }
+);
 
 Then(
   "enthält die Seite von Rätsel {int} außer Titel, Gitter und Codestreifen keinen Text",
