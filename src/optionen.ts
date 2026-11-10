@@ -1,3 +1,5 @@
+import { STUFEN } from "./zahlenkreuzwort";
+
 /** Allowed range per whole-number option; options not passed are skipped. */
 const BEREICH: Record<string, [min: number, max: number]> = {
   wortsuche: [0, Infinity],
@@ -23,6 +25,10 @@ export function pruefeOptionen(
         ? `${flag} muss eine ganze Zahl ab ${min} sein (Angabe: ${wert}).`
         : `${flag} muss eine ganze Zahl von ${min} bis ${max} sein (Angabe: ${wert}).`;
     }
+  }
+  const stufe = optionen.schwierigkeit;
+  if (stufe !== undefined && !(STUFEN as readonly unknown[]).includes(stufe)) {
+    return `--schwierigkeit muss leicht, mittel oder schwer sein (Angabe: ${stufe}).`;
   }
   if (!Number(optionen.wortsuche) && !Number(optionen.zahlen)) {
     return "Keine Rätsel angefordert: --wortsuche oder --zahlen muss größer als 0 sein.";
