@@ -1,4 +1,5 @@
 import { writeFileSync } from "node:fs";
+import path from "node:path";
 import { Command } from "commander";
 import { renderHeft, type Raetsel } from "./heft";
 import { loadWortliste } from "./wortliste";
@@ -10,7 +11,11 @@ const program = new Command()
   .description("Erzeugt ein Rätselheft als eigenständige HTML-Datei")
   .option("--wortsuche <n>", "Anzahl Wortsuchen", Number, 0)
   .requiredOption("--seed <n>", "Seed", Number)
-  .requiredOption("--words <pfad>", "Wortliste")
+  .option(
+    "--words <pfad>",
+    "Wortliste",
+    path.join(__dirname, "../words/mittel.txt")
+  )
   .option("--out <pfad>", "Ausgabedatei", "heft.html")
   .parse();
 
@@ -22,7 +27,13 @@ const options = program.opts<{
 }>();
 
 const rng = createRng(options.seed);
-const words = loadWortliste(options.words);
+let words: string[];
+try {
+  words = loadWortliste(options.words);
+} catch (fehler) {
+  console.error((fehler as Error).message);
+  process.exit(1);
+}
 const raetsel: Raetsel[] = Array.from({ length: options.wortsuche }, () => ({
   type: "wortsuche",
   ...generateWortsuche({ words, size: 20, wordCount: 12, rng }),
