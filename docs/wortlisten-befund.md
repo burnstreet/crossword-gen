@@ -112,20 +112,23 @@ und Duplikate nach Großschreibung. Umlaute bleiben in allen Listen erhalten; ß
 | 3 frami-Stämme                                       | 60          | 14             | 20         | 6         |
 | 4 Wiktionary-Grundformen (= neue `words/mittel.txt`) | 92          | 1              | 3          | 4         |
 
-## Messung: 13×13-Zahlenkreuzworträtsel
+## Messung: Zahlenkreuzworträtsel 13×13 und 9×9
 
-`scripts/zahlen-messung.ts` ruft den Generator aus Ticket 06 (`generateZahlenkreuzwort`) für die Seeds 1 bis 1000
-mit Kantenlänge 13 auf und misst die Zeit je Aufruf (einschließlich des Aufbaus des Wortindex). Die Versuche
-(von höchstens 50) liefert eine Kopie des Generators, die nur zusätzlich die Zahl der genutzten Versuche festhält;
-der Generator im Repo ist unverändert. Alte Liste: `words/mittel.txt` aus dem Stand vor diesem Ticket.
+`scripts/zahlen-messung.ts` ruft den Generator (`generateZahlenkreuzwort`, mit der Mehrdeutigkeitsprüfung aus
+Ticket 08) für die Seeds 1 bis 1000 auf und misst die Zeit je Aufruf (einschließlich des Aufbaus des Wortindex).
+Die Liste dient zugleich als `words` und als `dictionary`. Die Versuche (von höchstens 50) liefert eine Kopie des
+Generators, die nur zusätzlich die Zahl der genutzten Versuche festhält; der Generator im Repo ist unverändert und
+die Kopie liegt nicht im Repo. Alte Liste: `words/mittel.txt` aus dem Stand vor diesem Ticket.
 
-| Liste               | Wörter | Fehlschläge von 1000 | Versuche im Mittel | Versuche max. | Median je Rätsel | Max. je Rätsel |
-| ------------------- | ------ | -------------------- | ------------------ | ------------- | ---------------- | -------------- |
-| alte mittlere Liste | 36.549 | 0                    | 1,151              | 4             | 30 ms            | 151 ms         |
-| neue mittlere Liste | 20.475 | 0                    | 1,151              | 4             | 19 ms            | 88 ms          |
+| Größe | Liste               | Wörter | Fehlschläge von 1000 | Versuche im Mittel | Versuche max. | Median je Rätsel | Max. je Rätsel |
+| ----- | ------------------- | ------ | -------------------- | ------------------ | ------------- | ---------------- | -------------- |
+| 13×13 | alte mittlere Liste | 36.549 | 0                    | 1,362              | 5             | 37 ms            | 84 ms          |
+| 13×13 | neue mittlere Liste | 20.475 | 0                    | 1,340              | 6             | 20 ms            | 48 ms          |
+| 9×9   | alte mittlere Liste | 36.549 | 0                    | 1,547              | 14            | 36 ms            | 77 ms          |
+| 9×9   | neue mittlere Liste | 20.475 | 0                    | 1,577              | 8             | 20 ms            | 50 ms          |
 
-Die Zeiten schwanken je Lauf (ein Lauf ohne Versuchszähler maß alt 29 ms / 67 ms, neu 15 ms / 35 ms Median / Max).
-Die Versuchszahlen sind gleich, weil das Muster aus dem Seed folgt und die Füllung bei beiden Listen gelingt.
+Die Zeiten schwanken von Lauf zu Lauf. Ein früherer Lauf vor der Mehrdeutigkeitsprüfung (13×13, Seeds 1 bis 1000)
+ergab für beide Listen 0 Fehlschläge und 1,151 Versuche im Mittel (höchstens 4).
 
 ## Bewertung
 

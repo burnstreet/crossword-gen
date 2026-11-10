@@ -20,7 +20,12 @@ let failures = 0;
 for (let seed = 1; seed <= seeds; seed++) {
   const start = performance.now();
   try {
-    generateZahlenkreuzwort({ words, size, rng: createRng(seed) });
+    generateZahlenkreuzwort({
+      words,
+      dictionary: words,
+      size,
+      rng: createRng(seed),
+    });
   } catch {
     failures++;
   }
