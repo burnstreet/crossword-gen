@@ -56,3 +56,14 @@ Then(
     expect(html).not.toMatch(/\b(src|href)\s*=|url\(|@import/i);
   }
 );
+
+Then("meldet das Tool {string}", async ({ aufruf }, text: string) => {
+  expect(aufruf.stderr).toContain(text);
+});
+
+Then(
+  "liegt im Ausgabeordner keine Datei {string}",
+  async ({ aufruf }, datei: string) => {
+    expect(readdirSync(aufruf.ordner)).not.toContain(datei);
+  }
+);

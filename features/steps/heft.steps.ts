@@ -171,3 +171,15 @@ Then(
     }
   }
 );
+
+Then(
+  "stammen alle gesuchten Wörter von Rätsel {int} aus der Wortliste {string}",
+  async ({ page }, nummer: number, quelle: string) => {
+    const liste = new Set(
+      readFileSync(path.resolve(quelle), "utf8").split(/\r?\n/)
+    );
+    for (const wort of await leseGesuchteWoerter(page, nummer)) {
+      expect(liste.has(wort), wort).toBe(true);
+    }
+  }
+);
