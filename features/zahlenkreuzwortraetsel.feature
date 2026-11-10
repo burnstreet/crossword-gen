@@ -73,6 +73,13 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
     Und hat das Gitter von Rätsel 1 13 Zeilen und 13 Spalten
     Und stammt jedes Wort im Zahlengitter von Rätsel 1 aus der Wortliste
 
+  Szenario: Gleicher Seed ergibt dasselbe Zahlenkreuzworträtsel, ein anderer ein anderes
+    Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out a.html" aufrufe
+    Und ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out b.html" aufrufe
+    Und ich das Tool mit "--zahlen 1 --seed 8 --words woerter.txt --out c.html" aufrufe
+    Dann sind die Dateien "a.html" und "b.html" bytegleich
+    Und unterscheiden sich die Dateien "a.html" und "c.html"
+
   Szenario: Eine gerade Kantenlänge führt zu einer Fehlermeldung statt zu einem Heft
     Wenn ich das Tool mit "--zahlen 1 --zahlen-groesse 12 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1

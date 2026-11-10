@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 /** A grid cell as the Heft exposes it through its data attributes. */
@@ -71,4 +72,36 @@ export function findeVorkommen(gitter: string[][], wort: string): string[][] {
     })
   );
   return vorkommen;
+}
+
+export function loesung(page: Page, nummer: number): Locator {
+  return page.locator(".solution").nth(nummer - 1);
+}
+
+/** Every page matching the selector is at most A4 and holds all its content. */
+export async function pruefeKeinUeberlauf(page: Page, selector: string) {
+  const seiten = await page.locator(selector).evaluateAll((seiten) =>
+    seiten.map((seite) => {
+      const rahmen = seite.getBoundingClientRect();
+      const mm = (px: number) => (px * 25.4) / 96;
+      return {
+        breite: mm(rahmen.width),
+        hoehe: mm(rahmen.height),
+        ragtHinaus:
+          seite.scrollHeight > seite.clientHeight ||
+          seite.scrollWidth > seite.clientWidth ||
+          [...seite.children].some((kind) => {
+            const k = kind.getBoundingClientRect();
+            return k.bottom > rahmen.bottom || k.right > rahmen.right;
+          }),
+      };
+    })
+  );
+  expect(seiten).not.toHaveLength(0);
+  for (const seite of seiten) {
+    // The section's own size guards against a later change of the page CSS.
+    expect(seite.breite).toBeLessThanOrEqual(210.01);
+    expect(seite.hoehe).toBeLessThanOrEqual(297.01);
+    expect(seite.ragtHinaus).toBe(false);
+  }
 }

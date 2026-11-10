@@ -24,17 +24,32 @@ body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
 .page:last-child { break-after: auto; }
 h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
 .grid {
+  --edge: 180mm;
   display: grid;
   grid-template-columns: repeat(var(--size), 1fr);
-  width: 180mm;
-  height: 180mm;
+  width: var(--edge);
+  height: var(--edge);
   border: 0.5mm solid #000;
 }
 .grid > div {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(110mm / var(--size));
+  font-size: calc(var(--edge) * 0.61 / var(--size));
+}
+.solutions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 6mm;
+}
+.solution { margin: 0; }
+.solution h2 { margin: 0 0 2mm; font-size: 4mm; line-height: 5mm; text-align: center; }
+.solution .grid { --edge: 56mm; border-width: 0.3mm; }
+.solution .grid > div[data-words] {
+  background: #ffd23f;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 .words {
   margin: 8mm 0 0;
@@ -82,7 +97,7 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ESCAPES[char]);
 }
 
-function renderWortsuche({ grid, placements }: Wortsuche): string {
+function renderGrid({ grid, placements }: Wortsuche): string {
   const wordsByCell = new Map<string, string[]>();
   for (const placement of placements) {
     for (const [row, col] of cellsOf(placement)) {
@@ -100,13 +115,17 @@ function renderWortsuche({ grid, placements }: Wortsuche): string {
       return `<div data-row="${row}" data-col="${col}" data-letter="${shown}"${membership}>${shown}</div>`;
     })
   );
-  const words = placements
+  return `<div class="grid" style="--size: ${grid.length}">
+${cells.join("\n")}
+</div>`;
+}
+
+function renderWortsuche(puzzle: Wortsuche): string {
+  const words = puzzle.placements
     .map((placement) => placement.word)
     .sort(new Intl.Collator("de").compare)
     .map((word) => `<li>${escapeHtml(word)}</li>`);
-  return `<div class="grid" style="--size: ${grid.length}">
-${cells.join("\n")}
-</div>
+  return `${renderGrid(puzzle)}
 <ul class="words">
 ${words.join("\n")}
 </ul>`;
@@ -135,16 +154,36 @@ ${code.join("\n")}
 </ol>`;
 }
 
+const SOLUTIONS_PER_PAGE = 9;
+
 /** Turns the puzzles into the Heft: one self-contained HTML document. */
 export function renderHeft(raetsel: readonly Raetsel[]): string {
   const numbers: Partial<Record<Raetsel["type"], number>> = {};
-  const pages = raetsel.map((puzzle) => {
+  const titles = raetsel.map((puzzle) => {
     const number = (numbers[puzzle.type] = (numbers[puzzle.type] ?? 0) + 1);
-    return `<section class="page puzzle ${puzzle.type}">
-<h1>${TYPE_NAMES[puzzle.type]} ${number}</h1>
-${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle) : renderWortsuche(puzzle)}
-</section>`;
+    return `${TYPE_NAMES[puzzle.type]} ${number}`;
   });
+  const pages = raetsel.map(
+    (puzzle, i) => `<section class="page puzzle ${puzzle.type}">
+<h1>${titles[i]}</h1>
+${puzzle.type === "zahlen" ? renderZahlenkreuzwort(puzzle) : renderWortsuche(puzzle)}
+</section>`
+  );
+  // Every puzzle type draws its solution as a grid; type-specific marking is CSS.
+  // shortcut: a Zahlenkreuzworträtsel has no solution yet, add it with the solved grid and code strip.
+  const solutions = raetsel.flatMap((puzzle, i) =>
+    puzzle.type === "zahlen"
+      ? []
+      : `<figure class="solution ${puzzle.type}">
+<h2>${titles[i]}</h2>
+${renderGrid(puzzle)}
+</figure>`
+  );
+  for (let i = 0; i < solutions.length; i += SOLUTIONS_PER_PAGE) {
+    pages.push(`<section class="page solutions">
+${solutions.slice(i, i + SOLUTIONS_PER_PAGE).join("\n")}
+</section>`);
+  }
   return `<!DOCTYPE html>
 <html lang="de">
 <head>
