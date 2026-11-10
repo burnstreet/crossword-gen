@@ -1,1 +1,2 @@
 npx lint-staged
+if [ -d src ]; then npm run typecheck; fi
