@@ -1,40 +1,66 @@
-// Measures the Zahlenkreuzwort generator on a word list: failures, attempts used and time per puzzle.
-//   ts-node scripts/zahlen-messung.ts <wordlist> <seeds> <size> [generatorModule]
-// The generator module defaults to ../src/zahlenkreuzwort. A copy that sets globalThis.__attempts
-// to the number of attempts it used makes the attempt statistics available.
+// Measures the Zahlenkreuzwort generator on a word list: failed seeds, attempts used, time per
+// puzzle, black cells and word lengths.
+//   ts-node scripts/zahlen-messung.ts <wordlist> <seeds> <size>
 import { loadWortliste } from "../src/wortliste";
+import { generateZahlenkreuzwort } from "../src/zahlenkreuzwort";
 import { createRng } from "../src/zufall";
 
-const [list, seedsArg, sizeArg, moduleArg] = process.argv.slice(2);
+const [list, seedsArg, sizeArg] = process.argv.slice(2);
 const seeds = Number(seedsArg);
 const size = Number(sizeArg);
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { generateZahlenkreuzwort } = require(
-  moduleArg ?? "../src/zahlenkreuzwort"
-);
 const words = loadWortliste(list);
+
+const mean = (values: number[]) =>
+  values.reduce((a, b) => a + b, 0) / values.length;
 
 const times: number[] = [];
 const attempts: number[] = [];
+const black: number[] = [];
+const blocks: number[] = [];
+const wordsPerLength: Record<number, number> = {};
 let failures = 0;
+
+/** Cell count of the largest group of black cells joined along their edges. */
+function largestBlackBlock(grid: (string | null)[][]): number {
+  const seen = new Set<string>();
+  const spread = (row: number, col: number): number => {
+    if (grid[row]?.[col] !== null || seen.has(`${row},${col}`)) return 0;
+    seen.add(`${row},${col}`);
+    return (
+      1 +
+      spread(row - 1, col) +
+      spread(row + 1, col) +
+      spread(row, col - 1) +
+      spread(row, col + 1)
+    );
+  };
+  return Math.max(
+    ...grid.flatMap((line, row) => line.map((_, col) => spread(row, col)))
+  );
+}
+
 for (let seed = 1; seed <= seeds; seed++) {
   const start = performance.now();
   try {
-    generateZahlenkreuzwort({
+    const puzzle = generateZahlenkreuzwort({
       words,
       dictionary: words,
       size,
       rng: createRng(seed),
     });
+    attempts.push(puzzle.attempts);
+    black.push(puzzle.grid.flat().filter((letter) => letter === null).length);
+    blocks.push(largestBlackBlock(puzzle.grid));
+    for (const { word } of puzzle.placements) {
+      wordsPerLength[word.length] = (wordsPerLength[word.length] ?? 0) + 1;
+    }
   } catch {
     failures++;
   }
   times.push(performance.now() - start);
-  const used = (globalThis as { __attempts?: number }).__attempts;
-  if (used !== undefined) attempts.push(used);
 }
 times.sort((a, b) => a - b);
-attempts.sort((a, b) => a - b);
+const round = (value: number) => Math.round(value * 100) / 100;
 console.log(
   JSON.stringify({
     list,
@@ -44,9 +70,19 @@ console.log(
     failures,
     medianMs: Math.round(times[Math.floor(seeds / 2)]),
     maxMs: Math.round(times[seeds - 1]),
-    attemptsMean: attempts.length
-      ? attempts.reduce((a, b) => a + b, 0) / attempts.length
-      : null,
-    attemptsMax: attempts.length ? attempts[attempts.length - 1] : null,
+    attemptsMean: round(mean(attempts)),
+    attemptsMax: Math.max(...attempts),
+    blackMean: round(mean(black)),
+    blackMin: Math.min(...black),
+    blackMax: Math.max(...black),
+    largestBlockMean: round(mean(blocks)),
+    largestBlockMax: Math.max(...blocks),
+    // Words of each length in an average puzzle.
+    wordsPerLength: Object.fromEntries(
+      Object.entries(wordsPerLength).map(([length, count]) => [
+        length,
+        round(count / attempts.length),
+      ])
+    ),
   })
 );

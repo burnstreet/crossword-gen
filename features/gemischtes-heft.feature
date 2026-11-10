@@ -47,12 +47,14 @@ Funktionalität: Gemischtes Heft
     Wenn ich das Tool mit "--wortsuche 1 --zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann zeigt Lösung 2 das ausgefüllte Gitter und den ausgefüllten Codestreifen von Rätsel 2
+    Und stehen im Codestreifen von Lösung 2 Zahl und Buchstabe jedes Felds untereinander, mindestens 1.7 mm und 2.5 mm groß
 
   Szenario: Eine Lösungsseite mit beiden Typen zeigt neun Lösungen als Raster 3×3
     Wenn ich das Tool mit "--wortsuche 5 --zahlen 5 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann hat Lösungsseite 1 9 Lösungen in 3 Zeilen und 3 Spalten
     Und hat Lösungsseite 2 1 Lösungen in 1 Zeilen und 1 Spalten
+    Und beginnen auf Lösungsseite 1 die Gitter jeder Zeile auf gleicher Höhe
     Und läuft keine Lösungsseite über eine A4-Seite hinaus
 
   Szenario: Die Seitenzahl zählt Rätsel beider Typen

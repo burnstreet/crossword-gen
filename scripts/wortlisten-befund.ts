@@ -20,19 +20,10 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { loadWortliste } from "../src/wortliste";
+import { createRng } from "../src/zufall";
 
 const SEED = 10;
 const SAMPLE_SIZE = 100;
-
-function mulberry32(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Minimal CSV line split with double-quoted fields; only the first fields are needed. */
 function csvFields(line: string): string[] {
@@ -112,10 +103,10 @@ function normalise(entries: string[], tmp: string): string[] {
 }
 
 function sample(words: string[]): string[] {
-  const rnd = mulberry32(SEED);
+  const rng = createRng(SEED);
   const pool = [...words].sort();
   for (let i = 0; i < SAMPLE_SIZE; i++) {
-    const j = i + Math.floor(rnd() * (pool.length - i));
+    const j = i + rng.int(pool.length - i);
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return pool.slice(0, SAMPLE_SIZE);

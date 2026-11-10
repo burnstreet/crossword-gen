@@ -1,8 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
-import { Given, When, Then, WORTLISTE } from "./fixtures";
+import { Given, When, Then, WORTLISTE, rufeToolAuf } from "./fixtures";
 
 const lies = (ordner: string, datei: string) =>
   readFileSync(path.join(ordner, datei), "utf8");
@@ -21,16 +20,7 @@ When(
   async ({ aufruf }, args: string) => {
     const seed = SEED_AUSGABE.exec(aufruf.stdout)?.[1];
     expect(seed, "kein Seed auf der Konsole").toBeDefined();
-    const lauf = spawnSync(
-      process.execPath,
-      [path.resolve("dist/index.js"), ...args.split(/\s+/), "--seed", seed!],
-      { cwd: aufruf.ordner, encoding: "utf8" }
-    );
-    Object.assign(aufruf, {
-      status: lauf.status,
-      stdout: lauf.stdout,
-      stderr: lauf.stderr,
-    });
+    rufeToolAuf(aufruf, [...args.split(/\s+/), "--seed", seed!]);
   }
 );
 
@@ -59,6 +49,14 @@ Then("endet der Aufruf mit einem Fehler", async ({ aufruf }) => {
 Then("nennt die Fehlermeldung {string}", async ({ aufruf }, teil: string) => {
   expect(aufruf.stderr).toContain(teil);
 });
+
+// A stack trace would run over many lines.
+Then(
+  "besteht die Fehlermeldung aus einer einzigen Zeile",
+  async ({ aufruf }) => {
+    expect(aufruf.stderr.trim().split("\n")).toHaveLength(1);
+  }
+);
 
 Then(
   "liegt im Ausgabeordner außer der Wortliste keine Datei",

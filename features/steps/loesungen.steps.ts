@@ -4,8 +4,10 @@ import { expect } from "@playwright/test";
 import { Given, Then, WORTLISTE } from "./fixtures";
 import {
   leseFelder,
+  leseDruckfarben,
   leseGesuchteWoerter,
   loesung,
+  loesungenAufSeite,
   pruefeKeinUeberlauf,
   raetselseite,
 } from "./heft";
@@ -18,6 +20,22 @@ Given(
     const woerter = Array.from(
       { length: anzahl },
       (_, i) => buchstabe(i) + buchstabe(i / 26) + buchstabe(i / 676) + "XQ"
+    );
+    writeFileSync(
+      path.join(aufruf.ordner, WORTLISTE),
+      woerter.join("\n") + "\n"
+    );
+  }
+);
+
+// M and W are the widest capitals; the two letters after them keep the words
+// apart.
+Given(
+  "die Wortliste mit {int} breiten Wörtern aus 12 Buchstaben",
+  async ({ aufruf }, anzahl: number) => {
+    const woerter = Array.from(
+      { length: anzahl },
+      (_, i) => "WM" + buchstabe(i) + buchstabe(i / 26) + "WMWMWMWM"
     );
     writeFileSync(
       path.join(aufruf.ordner, WORTLISTE),
@@ -75,16 +93,13 @@ Then(
     zeilen: number,
     spalten: number
   ) => {
-    const boxen = await page
-      .locator("section.solutions")
-      .nth(nummer - 1)
-      .locator(".solution")
-      .evaluateAll((loesungen) =>
+    const boxen = await loesungenAufSeite(page, nummer).evaluateAll(
+      (loesungen) =>
         loesungen.map((l) => {
           const { x, y } = l.getBoundingClientRect();
           return { x: Math.round(x), y: Math.round(y) };
         })
-      );
+    );
     expect(boxen).toHaveLength(anzahl);
     expect(new Set(boxen.map((b) => b.y)).size).toBe(zeilen);
     expect(new Set(boxen.map((b) => b.x)).size).toBe(spalten);
@@ -93,11 +108,9 @@ Then(
 
 Then(
   "trägt Lösung {int} denselben Titel wie Rätsel {int}",
-  async ({ page }, loesung: number, nummer: number) => {
+  async ({ page }, nummerLoesung: number, nummer: number) => {
     const titel = await raetselseite(page, nummer).locator("h1").textContent();
-    await expect(page.locator(".solution h2").nth(loesung - 1)).toHaveText(
-      titel!
-    );
+    await expect(loesung(page, nummerLoesung).locator("h2")).toHaveText(titel!);
   }
 );
 
@@ -124,23 +137,34 @@ Then(
 Then(
   "sind in Lösung {int} die markierten Felder auch im Ausdruck farbig hinterlegt",
   async ({ page }, nummer: number) => {
-    await page.emulateMedia({ media: "print" });
-    const stil = await loesung(page, nummer)
-      .locator(".grid [data-words]")
-      .first()
-      .evaluate((feld) => {
-        const css = getComputedStyle(feld);
-        return {
-          farbe: css.backgroundColor,
-          exakt: css.getPropertyValue("print-color-adjust"),
-        };
-      });
-    expect(stil.farbe).not.toBe("rgba(0, 0, 0, 0)");
-    // Without "exact" the browser drops backgrounds unless print backgrounds are on.
-    expect(stil.exakt).toBe("exact");
+    const stile = await leseDruckfarben(
+      page,
+      loesung(page, nummer).locator(".grid [data-words]")
+    );
+    expect(stile).not.toHaveLength(0);
+    for (const stil of stile) {
+      expect(stil.farbe).not.toBe("rgba(0, 0, 0, 0)");
+      expect(stil.druck).toBe("exact");
+    }
   }
 );
 
 Then("läuft keine Lösungsseite über eine A4-Seite hinaus", async ({ page }) => {
   await pruefeKeinUeberlauf(page, "section.solutions");
 });
+
+Then(
+  "beginnen auf Lösungsseite {int} die Gitter jeder Zeile auf gleicher Höhe",
+  async ({ page }, nummer: number) => {
+    const abstaende = await loesungenAufSeite(page, nummer).evaluateAll(
+      (loesungen) =>
+        loesungen.map((l) =>
+          Math.round(
+            l.querySelector(".grid")!.getBoundingClientRect().y -
+              l.getBoundingClientRect().y
+          )
+        )
+    );
+    expect(new Set(abstaende).size).toBe(1);
+  }
+);

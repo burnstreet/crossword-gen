@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
   readFileSync,
@@ -7,9 +6,7 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
-import { Given, When, Then, WORTLISTE } from "./fixtures";
-
-const TOOL = path.resolve("dist/index.js");
+import { Given, When, Then, WORTLISTE, rufeToolAuf } from "./fixtures";
 
 Given("die Wortliste aus {string}", async ({ aufruf }, quelle: string) => {
   copyFileSync(path.resolve(quelle), path.join(aufruf.ordner, WORTLISTE));
@@ -19,18 +16,8 @@ Given("die Wortliste mit den Wörtern:", async ({ aufruf }, woerter: string) => 
   writeFileSync(path.join(aufruf.ordner, WORTLISTE), woerter + "\n");
 });
 
-// Runs in the scenario's working folder, so relative paths in the arguments
-// (word list, output file) resolve there.
 When("ich das Tool mit {string} aufrufe", async ({ aufruf }, args: string) => {
-  const lauf = spawnSync(process.execPath, [TOOL, ...args.split(/\s+/)], {
-    cwd: aufruf.ordner,
-    encoding: "utf8",
-  });
-  Object.assign(aufruf, {
-    status: lauf.status,
-    stdout: lauf.stdout,
-    stderr: lauf.stderr,
-  });
+  rufeToolAuf(aufruf, args.split(/\s+/));
 });
 
 Then(
@@ -56,10 +43,6 @@ Then(
     expect(html).not.toMatch(/\b(src|href)\s*=|url\(|@import/i);
   }
 );
-
-Then("meldet das Tool {string}", async ({ aufruf }, text: string) => {
-  expect(aufruf.stderr).toContain(text);
-});
 
 Then(
   "liegt im Ausgabeordner keine Datei {string}",

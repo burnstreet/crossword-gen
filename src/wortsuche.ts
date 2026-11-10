@@ -1,3 +1,4 @@
+import { ALPHABET } from "./wortliste";
 import type { Rng } from "./zufall";
 
 /** Row and column step from one letter of a word to the next. */
@@ -37,7 +38,7 @@ const DIRECTIONS: readonly Direction[] = [
   [1, 1],
 ];
 
-const FILL_LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"];
+const FILL_LETTERS = [...ALPHABET];
 const MIN_WORD_LENGTH = 4;
 const MAX_WORD_LENGTH = 12;
 

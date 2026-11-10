@@ -31,23 +31,44 @@ Funktionalität: Startwort und Stufe im Zahlenkreuzworträtsel
     Dann trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
     Und hat das Startwort von Rätsel 1 4 bis 5 verschiedene Buchstaben
 
-  Szenario: Leicht verrät mindestens 6 verschiedene Buchstaben
-    Wenn ich das Tool mit "--zahlen 1 --schwierigkeit leicht --seed 7 --words woerter.txt --out heft.html" aufrufe
+  Szenariogrundriss: Leicht verrät mindestens 6 verschiedene Buchstaben
+    Wenn ich das Tool mit "--zahlen 1 --schwierigkeit leicht --seed <Seed> --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1 (leicht)"
     Und hat das Startwort von Rätsel 1 mindestens 6 verschiedene Buchstaben
 
-  Szenario: Mittel verrät 4 bis 5 verschiedene Buchstaben
-    Wenn ich das Tool mit "--zahlen 1 --schwierigkeit mittel --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Beispiele:
+      | Seed |
+      | 7    |
+      | 8    |
+      | 9    |
+      | 10   |
+
+  Szenariogrundriss: Mittel verrät 4 bis 5 verschiedene Buchstaben
+    Wenn ich das Tool mit "--zahlen 1 --schwierigkeit mittel --seed <Seed> --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
     Und hat das Startwort von Rätsel 1 4 bis 5 verschiedene Buchstaben
 
-  Szenario: Schwer verrät 3 verschiedene Buchstaben
-    Wenn ich das Tool mit "--zahlen 1 --schwierigkeit schwer --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Beispiele:
+      | Seed |
+      | 7    |
+      | 8    |
+      | 9    |
+      | 10   |
+
+  Szenariogrundriss: Schwer verrät 3 verschiedene Buchstaben
+    Wenn ich das Tool mit "--zahlen 1 --schwierigkeit schwer --seed <Seed> --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1 (schwer)"
     Und hat das Startwort von Rätsel 1 genau 3 verschiedene Buchstaben
+
+    Beispiele:
+      | Seed |
+      | 7    |
+      | 8    |
+      | 9    |
+      | 10   |
 
   Szenario: Jedes Zahlenkreuzworträtsel eines Hefts hat sein Startwort und die Stufe im Titel
     Wenn ich das Tool mit "--zahlen 2 --zahlen-groesse 9 --schwierigkeit leicht --seed 7 --words woerter.txt --out heft.html" aufrufe
@@ -60,5 +81,5 @@ Funktionalität: Startwort und Stufe im Zahlenkreuzworträtsel
   Szenario: Eine unbekannte Stufe führt zu einer Fehlermeldung statt zu einem Heft
     Wenn ich das Tool mit "--zahlen 1 --schwierigkeit extrem --seed 7 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und meldet das Tool "leicht, mittel oder schwer"
+    Und nennt die Fehlermeldung "leicht, mittel oder schwer"
     Und liegt im Ausgabeordner keine Datei "heft.html"

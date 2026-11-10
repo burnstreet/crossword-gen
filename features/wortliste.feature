@@ -121,7 +121,7 @@ Funktionalität: Wortliste und Schreibweise
   Szenario: Eine fehlende Wortliste führt zu einer Fehlermeldung statt zu einem Heft
     Wenn ich das Tool mit "--wortsuche 1 --seed 5 --words fehlt.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und meldet das Tool "Wortliste nicht gefunden"
+    Und nennt die Fehlermeldung "Wortliste nicht gefunden"
     Und liegt im Ausgabeordner keine Datei "heft.html"
 
   Szenario: Eine Liste ohne ein einziges brauchbares Wort führt zu einer Fehlermeldung statt zu einem Heft
@@ -134,7 +134,7 @@ Funktionalität: Wortliste und Schreibweise
       """
     Wenn ich das Tool mit "--wortsuche 1 --seed 5 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und meldet das Tool "zu wenige brauchbare Wörter"
+    Und nennt die Fehlermeldung "zu wenige brauchbare Wörter"
     Und liegt im Ausgabeordner keine Datei "heft.html"
 
   Szenario: Eine kleine Liste ergibt eine Wortsuche mit weniger Wörtern
