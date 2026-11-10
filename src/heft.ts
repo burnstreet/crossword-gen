@@ -88,6 +88,13 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
   font-size: 2.8mm;
   line-height: 1;
 }
+.letter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .code {
   display: grid;
   grid-template-columns: repeat(15, 12mm);
@@ -144,24 +151,35 @@ ${words.join("\n")}
 </ul>`;
 }
 
-/** The puzzle page leaves letters out; the solution shows them in grid and code strip. */
+const letterSpan = (letter: string) =>
+  `<span class="letter">${escapeHtml(letter)}</span>`;
+
+/**
+ * The puzzle page shows the Startwort only; the solution shows every letter in
+ * grid and code strip.
+ */
 function renderZahlenkreuzwort(
-  { grid, numbers }: Zahlenkreuzwort,
+  { grid, numbers, startwort }: Zahlenkreuzwort,
   loesung = false
 ): string {
+  const startCells = new Set(
+    cellsOf(startwort).map(([row, col]) => `${row},${col}`)
+  );
+  const startLetters = new Set(startwort.word);
   const cells = grid.flatMap((letters, row) =>
     letters.map((letter, col) => {
       const position = `data-row="${row}" data-col="${col}"`;
       if (letter === null) return `<div ${position} data-black></div>`;
       const number = numbers[letter];
-      return `<div ${position} data-number="${number}" data-letter="${escapeHtml(letter)}">${loesung ? escapeHtml(letter) : `<span class="number">${number}</span>`}</div>`;
+      const isStart = startCells.has(`${row},${col}`);
+      return `<div ${position} data-number="${number}" data-letter="${escapeHtml(letter)}"${isStart ? " data-start" : ""}>${loesung ? escapeHtml(letter) : `<span class="number">${number}</span>${isStart ? letterSpan(letter) : ""}`}</div>`;
     })
   );
   const code = Object.entries(numbers)
     .sort(([, a], [, b]) => a - b)
     .map(
       ([letter, number]) =>
-        `<li data-number="${number}"><span class="number">${number}</span>${loesung ? escapeHtml(letter) : ""}</li>`
+        `<li data-number="${number}"><span class="number">${number}</span>${loesung || startLetters.has(letter) ? letterSpan(letter) : ""}</li>`
     );
   return `<div class="grid" style="--size: ${grid.length}">
 ${cells.join("\n")}
@@ -178,7 +196,9 @@ export function renderHeft(raetsel: readonly Raetsel[]): string {
   const numbers: Partial<Record<Raetsel["type"], number>> = {};
   const titles = raetsel.map((puzzle) => {
     const number = (numbers[puzzle.type] = (numbers[puzzle.type] ?? 0) + 1);
-    return `${TYPE_NAMES[puzzle.type]} ${number}`;
+    const stufe =
+      puzzle.type === "zahlen" ? ` (${escapeHtml(puzzle.stufe)})` : "";
+    return `${TYPE_NAMES[puzzle.type]} ${number}${stufe}`;
   });
   const pages = raetsel.map(
     (puzzle, i) => `<section class="page puzzle ${puzzle.type}">

@@ -30,6 +30,17 @@ describe("pruefeOptionen", () => {
     expect(pruefeOptionen({ wortsuche: 1, [key]: value })).toContain(flag);
   });
 
+  it("accepts the three Stufen and refuses any other", () => {
+    for (const stufe of ["leicht", "mittel", "schwer"]) {
+      expect(
+        pruefeOptionen({ zahlen: 1, schwierigkeit: stufe })
+      ).toBeUndefined();
+    }
+    expect(pruefeOptionen({ zahlen: 1, schwierigkeit: "extrem" })).toContain(
+      "--schwierigkeit muss leicht, mittel oder schwer sein"
+    );
+  });
+
   it("accepts options at their lower bound", () => {
     expect(
       pruefeOptionen({

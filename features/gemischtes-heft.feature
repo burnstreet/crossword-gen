@@ -12,15 +12,15 @@ Funktionalität: Gemischtes Heft
     Und ich das Heft "heft.html" öffne
     Dann endet der Aufruf mit Rückgabecode 0
     Und trägt Rätsel 1 den Titel "Wortsuche 1"
-    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 1"
+    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
     Und trägt Rätsel 3 den Titel "Wortsuche 2"
-    Und trägt Rätsel 4 den Titel "Zahlenkreuzworträtsel 2"
+    Und trägt Rätsel 4 den Titel "Zahlenkreuzworträtsel 2 (mittel)"
 
   Szenario: Ist ein Typ aufgebraucht, folgen die restlichen des anderen
     Wenn ich das Tool mit "--wortsuche 3 --zahlen 1 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann trägt Rätsel 1 den Titel "Wortsuche 1"
-    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 1"
+    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
     Und trägt Rätsel 3 den Titel "Wortsuche 2"
     Und trägt Rätsel 4 den Titel "Wortsuche 3"
 
@@ -28,9 +28,9 @@ Funktionalität: Gemischtes Heft
     Wenn ich das Tool mit "--wortsuche 1 --zahlen 3 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann trägt Rätsel 1 den Titel "Wortsuche 1"
-    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 1"
-    Und trägt Rätsel 3 den Titel "Zahlenkreuzworträtsel 2"
-    Und trägt Rätsel 4 den Titel "Zahlenkreuzworträtsel 3"
+    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
+    Und trägt Rätsel 3 den Titel "Zahlenkreuzworträtsel 2 (mittel)"
+    Und trägt Rätsel 4 den Titel "Zahlenkreuzworträtsel 3 (mittel)"
 
   Szenario: Kein Wort kommt im ganzen Heft zweimal vor
     Wenn ich das Tool mit "--wortsuche 4 --zahlen 4 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
@@ -41,7 +41,7 @@ Funktionalität: Gemischtes Heft
     Wenn ich das Tool mit "--wortsuche 2 --zahlen 2 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann stehen alle Lösungsseiten nach allen Rätselseiten
-    Und tragen die Lösungen nacheinander die Titel "Wortsuche 1, Zahlenkreuzworträtsel 1, Wortsuche 2, Zahlenkreuzworträtsel 2"
+    Und tragen die Lösungen nacheinander die Titel "Wortsuche 1, Zahlenkreuzworträtsel 1 (mittel), Wortsuche 2, Zahlenkreuzworträtsel 2 (mittel)"
 
   Szenario: Die Lösung eines Zahlenkreuzworträtsels zeigt Gitter und Codestreifen ausgefüllt
     Wenn ich das Tool mit "--wortsuche 1 --zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
@@ -64,7 +64,7 @@ Funktionalität: Gemischtes Heft
     Wenn ich das Tool mit "--zahlen 2 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann hat das Heft 2 Rätselseiten
-    Und tragen die Lösungen nacheinander die Titel "Zahlenkreuzworträtsel 1, Zahlenkreuzworträtsel 2"
+    Und tragen die Lösungen nacheinander die Titel "Zahlenkreuzworträtsel 1 (mittel), Zahlenkreuzworträtsel 2 (mittel)"
     Und hat das gedruckte A4-PDF 3 Seiten
 
   Szenario: Ein Heft nur mit Wortsuchen funktioniert weiterhin

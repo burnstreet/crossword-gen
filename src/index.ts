@@ -5,7 +5,7 @@ import { renderHeft, type Raetsel } from "./heft";
 import { pruefeOptionen } from "./optionen";
 import { loadWortliste } from "./wortliste";
 import { generateWortsuche } from "./wortsuche";
-import { generateZahlenkreuzwort } from "./zahlenkreuzwort";
+import { generateZahlenkreuzwort, type Stufe } from "./zahlenkreuzwort";
 import { createRng } from "./zufall";
 
 const program = new Command()
@@ -17,6 +17,11 @@ const program = new Command()
     "--zahlen-groesse <n>",
     "Kantenlänge Zahlenkreuzworträtsel (ungerade)",
     "13"
+  )
+  .option(
+    "--schwierigkeit <stufe>",
+    "Stufe: leicht, mittel oder schwer",
+    "mittel"
   )
   .option("--wortsuche-groesse <n>", "Kantenlänge der Wortsuche", "20")
   .option("--wortsuche-woerter <n>", "Wörter pro Wortsuche", "12")
@@ -34,6 +39,7 @@ const options = program.opts<{
   wortsuche: string;
   zahlen: string;
   zahlenGroesse: string;
+  schwierigkeit: Stufe;
   wortsucheGroesse: string;
   wortsucheWoerter: string;
   seed?: string;
@@ -94,6 +100,7 @@ try {
             ...generateZahlenkreuzwort({
               words: unused,
               size: Number(options.zahlenGroesse),
+              stufe: options.schwierigkeit,
               rng,
             }),
           };
