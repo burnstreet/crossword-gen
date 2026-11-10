@@ -1,3 +1,4 @@
+import { MAX_WORTSUCHE_WOERTER } from "./heft";
 import { STUFEN } from "./zahlenkreuzwort";
 
 /** Allowed range per whole-number option; options not passed are skipped. */
@@ -25,6 +26,9 @@ export function pruefeOptionen(
         ? `${flag} muss eine ganze Zahl ab ${min} sein (Angabe: ${wert}).`
         : `${flag} muss eine ganze Zahl von ${min} bis ${max} sein (Angabe: ${wert}).`;
     }
+  }
+  if (Number(optionen.wortsucheWoerter) > MAX_WORTSUCHE_WOERTER) {
+    return `--wortsuche-woerter darf höchstens ${MAX_WORTSUCHE_WOERTER} sein, mehr Wörter passen nicht lesbar unter das Gitter (Angabe: ${optionen.wortsucheWoerter}).`;
   }
   const stufe = optionen.schwierigkeit;
   if (stufe !== undefined && !(STUFEN as readonly unknown[]).includes(stufe)) {

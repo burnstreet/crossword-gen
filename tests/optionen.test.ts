@@ -24,6 +24,7 @@ describe("pruefeOptionen", () => {
     ["wortsuche", ""],
     ["wortsucheGroesse", 3],
     ["wortsucheWoerter", 0],
+    ["wortsucheWoerter", 71],
     ["zahlenGroesse", 2],
   ])("rejects %s = %s and names the option", (key, value) => {
     const flag = "--" + key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());

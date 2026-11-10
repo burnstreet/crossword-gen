@@ -166,3 +166,49 @@ Then(
     }
   }
 );
+
+Then(
+  "ist jedes im Gitter von Rätsel {int} versteckte Wort unter dem Gitter innerhalb der Seite zu sehen",
+  async ({ page }, nummer: number) => {
+    const versteckt = new Set(
+      (await leseFelder(page, nummer)).flatMap((feld) => feld.woerter)
+    );
+    const seite = raetselseite(page, nummer);
+    const rahmen = (await seite.boundingBox())!;
+    const eintraege = seite.locator(".words li");
+    expect((await eintraege.allTextContents()).sort()).toEqual(
+      [...versteckt].sort()
+    );
+    // The text itself is measured: it may be wider than its list entry.
+    const texte = await eintraege.evaluateAll((lis) =>
+      lis.map((li) => {
+        const text = document.createRange();
+        text.selectNodeContents(li);
+        const { left, right, bottom } = text.getBoundingClientRect();
+        return {
+          left,
+          right,
+          bottom,
+          spalte: li.getBoundingClientRect().right,
+        };
+      })
+    );
+    for (const text of texte) {
+      expect(text.left).toBeGreaterThanOrEqual(rahmen.x);
+      expect(text.right).toBeLessThanOrEqual(rahmen.x + rahmen.width);
+      // No word runs into the next column.
+      expect(text.right).toBeLessThanOrEqual(text.spalte);
+      expect(text.bottom).toBeLessThanOrEqual(rahmen.y + rahmen.height);
+    }
+  }
+);
+
+Then(
+  "ist die Schrift der gesuchten Wörter von Rätsel {int} mindestens {int} mm groß",
+  async ({ page }, nummer: number, mm: number) => {
+    const px = await raetselseite(page, nummer)
+      .locator(".words")
+      .evaluate((liste) => parseFloat(getComputedStyle(liste).fontSize));
+    expect((px * 25.4) / 96).toBeGreaterThanOrEqual(mm - 0.01);
+  }
+);

@@ -60,6 +60,14 @@ Then("nennt die Fehlermeldung {string}", async ({ aufruf }, teil: string) => {
   expect(aufruf.stderr).toContain(teil);
 });
 
+// A stack trace would run over many lines.
+Then(
+  "besteht die Fehlermeldung aus einer einzigen Zeile",
+  async ({ aufruf }) => {
+    expect(aufruf.stderr.trim().split("\n")).toHaveLength(1);
+  }
+);
+
 Then(
   "liegt im Ausgabeordner außer der Wortliste keine Datei",
   async ({ aufruf }) => {

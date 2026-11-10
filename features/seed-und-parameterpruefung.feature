@@ -69,6 +69,13 @@ Funktionalität: Seed und Parameterprüfung
       | --wortsuche 1 --seed=-1    | --seed                   |
       | --wortsuche 1 --seed 4294967296 | --seed              |
 
+  Szenario: Ein Ausgabepfad, der sich nicht schreiben lässt, wird mit einer Meldung abgelehnt
+    Wenn ich das Tool mit "--wortsuche 1 --seed 7 --words woerter.txt --out fehlt/heft.html" aufrufe
+    Dann endet der Aufruf mit Rückgabecode 1
+    Und nennt die Fehlermeldung "fehlt/heft.html ließ sich nicht schreiben"
+    Und besteht die Fehlermeldung aus einer einzigen Zeile
+    Und liegt im Ausgabeordner außer der Wortliste keine Datei
+
   Szenario: Eine bestehende Ausgabedatei bleibt bei einem Fehler unberührt
     Angenommen eine Datei "heft.html" mit dem Inhalt "alt"
     Wenn ich das Tool mit "--wortsuche=-1 --seed 7 --words woerter.txt" aufrufe

@@ -26,6 +26,22 @@ Given(
   }
 );
 
+// M and W are the widest capitals; the two letters after them keep the words
+// apart.
+Given(
+  "die Wortliste mit {int} breiten Wörtern aus 12 Buchstaben",
+  async ({ aufruf }, anzahl: number) => {
+    const woerter = Array.from(
+      { length: anzahl },
+      (_, i) => "WM" + buchstabe(i) + buchstabe(i / 26) + "WMWMWMWM"
+    );
+    writeFileSync(
+      path.join(aufruf.ordner, WORTLISTE),
+      woerter.join("\n") + "\n"
+    );
+  }
+);
+
 Then("hat das Heft {int} Rätselseiten", async ({ page }, anzahl: number) => {
   await expect(page.locator("section.puzzle")).toHaveCount(anzahl);
 });

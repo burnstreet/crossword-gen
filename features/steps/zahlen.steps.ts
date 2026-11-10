@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { Then, WORTLISTE, type Aufruf } from "./fixtures";
-import { leseGesuchteWoerter, leseGitter, raetselseite } from "./heft";
+import { leseGesuchteWoerter, leseGitter, loesung, raetselseite } from "./heft";
 
 /** A cell of a Zahlenkreuzworträtsel as the Heft exposes it. */
 type Zahlenfeld = {
@@ -466,5 +466,51 @@ Then(
   "hat das Startwort von Rätsel {int} genau {int} verschiedene Buchstaben",
   async ({ page }, nummer: number, genau: number) => {
     expect(await verschiedeneBuchstaben(page, nummer)).toBe(genau);
+  }
+);
+
+Then(
+  "stehen im Codestreifen von Lösung {int} Zahl und Buchstabe jedes Felds untereinander, mindestens {float} mm und {float} mm groß",
+  async ({ page }, nummer: number, mmZahl: number, mmBuchstabe: number) => {
+    const felder = await loesung(page, nummer)
+      .locator(".code > li")
+      .evaluateAll((lis) =>
+        lis.map((li) => {
+          const mm = (px: number) => (px * 25.4) / 96;
+          const lage = (teil: Element) => {
+            const text = document.createRange();
+            text.selectNodeContents(teil);
+            const { top, bottom, left, right } = text.getBoundingClientRect();
+            return {
+              top,
+              bottom,
+              left,
+              right,
+              schrift: mm(parseFloat(getComputedStyle(teil).fontSize)),
+            };
+          };
+          return {
+            feld: li.getBoundingClientRect().toJSON(),
+            zahl: lage(li.querySelector(".number")!),
+            buchstabe: lage(li.querySelector(".letter")!),
+          };
+        })
+      );
+    expect(felder).not.toHaveLength(0);
+    for (const { feld, zahl, buchstabe } of felder) {
+      // The boxes are those of the text lines, a little taller than the ink,
+      // so they may touch or cross the border by a pixel.
+      expect(zahl.bottom).toBeLessThanOrEqual(buchstabe.top + 1);
+      expect(zahl.top).toBeGreaterThanOrEqual(feld.top - 1);
+      expect(buchstabe.bottom).toBeLessThanOrEqual(feld.bottom + 1);
+      expect(Math.min(zahl.left, buchstabe.left)).toBeGreaterThanOrEqual(
+        feld.left
+      );
+      expect(Math.max(zahl.right, buchstabe.right)).toBeLessThanOrEqual(
+        feld.right
+      );
+      expect(zahl.schrift).toBeGreaterThanOrEqual(mmZahl);
+      expect(buchstabe.schrift).toBeGreaterThanOrEqual(mmBuchstabe);
+    }
   }
 );

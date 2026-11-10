@@ -10,6 +10,23 @@ const TYPE_NAMES: Record<Raetsel["type"], string> = {
   zahlen: "Zahlenkreuzworträtsel",
 };
 
+// Room for the word list under the grid of a Wortsuche. All sizes in mm.
+const WORDS_WIDTH = 180;
+const WORDS_HEIGHT = 63;
+const WORDS_GAP = 2;
+const LINE_PER_FONT = 1.5;
+/** Width of the widest capitals (M, W) in Arial, as a share of the font size. */
+const WIDTH_PER_FONT = 0.95;
+/** Below this size the list is no longer legible in print. */
+const MIN_FONT = 3;
+const MAX_FONT = 6;
+const COLUMN_CHOICES = [3, 4, 5];
+
+/** The most words the list under a Wortsuche can show legibly. */
+export const MAX_WORTSUCHE_WOERTER =
+  Math.max(...COLUMN_CHOICES) *
+  Math.floor(WORDS_HEIGHT / (MIN_FONT * LINE_PER_FONT));
+
 const STYLE = `
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
@@ -52,12 +69,12 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
   print-color-adjust: exact;
 }
 .words {
-  margin: 8mm 0 0;
+  margin: 6mm 0 0;
   padding: 0;
   list-style: none;
-  columns: 4;
-  font-size: 4.5mm;
-  line-height: 7mm;
+  column-gap: ${WORDS_GAP}mm;
+  line-height: ${LINE_PER_FONT};
+  white-space: nowrap;
 }
 .zahlen .grid > div, .code > li {
   position: relative;
@@ -74,13 +91,15 @@ h1 { margin: 0 0 6mm; font-size: 8mm; line-height: 10mm; text-align: center; }
   justify-content: center;
 }
 .solution .code {
-  grid-template-columns: repeat(15, 1fr);
-  grid-auto-rows: 3.7mm;
+  grid-template-columns: repeat(10, 1fr);
+  grid-auto-rows: 4.8mm;
   width: 56mm;
   margin-top: 2mm;
-  font-size: 2.4mm;
 }
-.solution .number { font-size: 1.4mm; top: 0.2mm; left: 0.3mm; }
+.solution .code > li { flex-direction: column; }
+.solution .number, .solution .letter { position: static; line-height: 1; }
+.solution .number { font-size: 1.7mm; }
+.solution .letter { font-size: 2.6mm; }
 .number {
   position: absolute;
   top: 0.5mm;
@@ -140,14 +159,41 @@ ${cells.join("\n")}
 </div>`;
 }
 
+/**
+ * Columns and font size that show all words in the room under the grid: the
+ * largest font at which the lines fit the height and the longest word its
+ * column.
+ */
+function wordListLayout(words: readonly string[]): {
+  columns: number;
+  font: number;
+} {
+  const longest = Math.max(...words.map((word) => word.length));
+  const layouts = COLUMN_CHOICES.map((columns) => {
+    const rows = Math.ceil(words.length / columns);
+    const columnWidth = (WORDS_WIDTH + WORDS_GAP) / columns - WORDS_GAP;
+    return {
+      columns,
+      font: Math.min(
+        MAX_FONT,
+        WORDS_HEIGHT / rows / LINE_PER_FONT,
+        columnWidth / (longest * WIDTH_PER_FONT)
+      ),
+    };
+  });
+  return layouts.reduce((best, layout) =>
+    layout.font > best.font ? layout : best
+  );
+}
+
 function renderWortsuche(puzzle: Wortsuche): string {
   const words = puzzle.placements
     .map((placement) => placement.word)
-    .sort(new Intl.Collator("de").compare)
-    .map((word) => `<li>${escapeHtml(word)}</li>`);
+    .sort(new Intl.Collator("de").compare);
+  const { columns, font } = wordListLayout(words);
   return `${renderGrid(puzzle)}
-<ul class="words">
-${words.join("\n")}
+<ul class="words" style="columns: ${columns}; font-size: ${font.toFixed(2)}mm">
+${words.map((word) => `<li>${escapeHtml(word)}</li>`).join("\n")}
 </ul>`;
 }
 

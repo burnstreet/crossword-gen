@@ -120,4 +120,12 @@ try {
   console.error((fehler as Error).message);
   process.exit(1);
 }
-writeFileSync(options.out, renderHeft(raetsel));
+const heft = renderHeft(raetsel);
+try {
+  writeFileSync(options.out, heft);
+} catch {
+  console.error(
+    `Die Ausgabedatei ${options.out} ließ sich nicht schreiben. Gibt es den Ordner, und ist er beschreibbar?`
+  );
+  process.exit(1);
+}

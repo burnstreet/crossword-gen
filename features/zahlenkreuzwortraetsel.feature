@@ -100,5 +100,5 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
       """
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
-    Und meldet das Tool "ließ sich nach 50 Versuchen nicht füllen"
+    Und meldet das Tool "Nach 50 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
     Und liegt im Ausgabeordner keine Datei "heft.html"

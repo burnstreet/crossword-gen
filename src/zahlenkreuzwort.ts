@@ -23,6 +23,8 @@ export type Zahlenkreuzwort = {
   numbers: Record<string, number>;
   /** Every word of the grid, across (direction [0, 1]) or down ([1, 0]). */
   placements: Placement[];
+  /** How many patterns were tried until this grid came out, from 1. */
+  attempts: number;
 };
 
 export type ZahlenkreuzwortOptions = {
@@ -91,22 +93,39 @@ function isSound(black: readonly boolean[], size: number): boolean {
   const slots = slotsOf(black, size);
   if (slots.some((slot) => slot.cells.length === 2)) return false;
   const inWord = new Set(slots.flatMap((slot) => slot.cells));
-  const start = black.indexOf(false);
+  return (
+    black.every((isBlack, cell) => isBlack || inWord.has(cell)) &&
+    blockOf(black, size, black.indexOf(false)).size === inWord.size
+  );
+}
+
+/** The cells of the start cell's colour that it reaches along cell edges. */
+function blockOf(
+  black: readonly boolean[],
+  size: number,
+  start: number
+): Set<number> {
   const seen = new Set<number>();
   const open = [start];
   while (open.length > 0) {
     const cell = open.pop()!;
-    if (cell < 0 || black[cell] !== false || seen.has(cell)) continue;
+    if (cell < 0 || cell >= black.length) continue;
+    if (black[cell] !== black[start] || seen.has(cell)) continue;
     seen.add(cell);
     open.push(cell - size, cell + size);
     if (cell % size > 0) open.push(cell - 1);
     if (cell % size < size - 1) open.push(cell + 1);
   }
-  return (
-    black.every((isBlack, cell) => isBlack || inWord.has(cell)) &&
-    seen.size === inWord.size
-  );
+  return seen;
 }
+
+/**
+ * Longest place for a word; longer runs of white cells are split by black
+ * cells, because long places are hard to fill.
+ */
+const MAX_WORD_LENGTH = 7;
+/** Black cells joined along their edges; a cut that joins more is a last resort. */
+const MAX_BLOCK = 5;
 
 /**
  * Rows and columns with an even index carry words, cells with two odd
@@ -122,13 +141,17 @@ function generatePattern(
     { length: size * size },
     (_, cell) => Math.floor(cell / size) % 2 === 1 && (cell % size) % 2 === 1
   );
-  const blacken = (cell: number): boolean => {
-    const pair = [cell, size * size - 1 - cell];
+  const withMirror = (cell: number) => [cell, size * size - 1 - cell];
+  /** Size of the largest black block the cut makes, 0 if it breaks the grid. */
+  const blockAfter = (cell: number): number => {
+    const pair = withMirror(cell);
     const before = pair.map((cell) => black[cell]);
     pair.forEach((cell) => (black[cell] = true));
-    if (isSound(black, size)) return true;
+    const block = isSound(black, size)
+      ? Math.max(...pair.map((cell) => blockOf(black, size, cell).size))
+      : 0;
     pair.forEach((cell, i) => (black[cell] = before[i]));
-    return false;
+    return block;
   };
   for (;;) {
     // Only words that are too long get cut, so the grid does not fill up
@@ -137,7 +160,15 @@ function generatePattern(
       .filter((slot) => slot.cells.length > maxLength)
       .flatMap((slot) => slot.cells);
     if (tooLong.length === 0) return black;
-    if (!rng.shuffle(tooLong).some(blacken)) return undefined;
+    let cut: number | undefined;
+    let smallest = Infinity;
+    for (const cell of rng.shuffle(tooLong)) {
+      const block = blockAfter(cell);
+      if (block > 0 && block < smallest) [cut, smallest] = [cell, block];
+      if (smallest <= MAX_BLOCK) break;
+    }
+    if (cut === undefined) return undefined;
+    withMirror(cut).forEach((cell) => (black[cell] = true));
   }
 }
 
@@ -266,10 +297,13 @@ export function generateZahlenkreuzwort({
     );
   }
   const usable = words.filter((word) => word.length >= 3);
-  const maxLength = usable.reduce(
-    (longest, word) => Math.max(longest, word.length),
-    0
-  );
+  const longest = (list: readonly string[]) =>
+    list.reduce((length, word) => Math.max(length, word.length), 0);
+  // The longest word that fits a place; a list without any such word keeps
+  // places as long as its own longest word.
+  const maxLength =
+    longest(usable.filter((word) => word.length <= MAX_WORD_LENGTH)) ||
+    longest(usable);
   const matching = createMatcher(usable);
   const known = new Set(dictionary);
   const alphabet = [...new Set(dictionary.join(""))];
@@ -296,9 +330,16 @@ export function generateZahlenkreuzwort({
       rng.shuffle(letters).map((letter, i) => [letter, i + 1])
     );
     const startwort = chooseStartwort(placements, stufe, rng);
-    return { grid, numbers, placements, stufe, startwort };
+    return {
+      grid,
+      numbers,
+      placements,
+      stufe,
+      startwort,
+      attempts: attempt + 1,
+    };
   }
   throw new Error(
-    `Das Zahlenkreuzworträtsel ließ sich nach ${ATTEMPTS} Versuchen nicht füllen. Eine größere Wortliste oder eine andere Gittergröße kann helfen.`
+    `Nach ${ATTEMPTS} Versuchen ist kein Zahlenkreuzworträtsel entstanden: Das Gitter ließ sich mit der Wortliste nicht füllen oder nicht eindeutig lösen. Eine größere Wortliste oder eine andere Gittergröße kann helfen.`
   );
 }

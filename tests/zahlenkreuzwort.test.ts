@@ -160,6 +160,33 @@ describe("generateZahlenkreuzwort", () => {
     }
   });
 
+  it("fills the grid from a list that also holds words longer than a row", () => {
+    // Without further black cells a full row would need one of these.
+    const long = WORDS.slice(0, 500).map((word) => word + word + word);
+    const list = new Set([...WORDS, ...long]);
+    for (const seed of SEEDS.slice(0, 20)) {
+      const { grid } = generate(seed, SIZE, [...list]);
+      for (const word of wordsOf(grid)) expect(list.has(word), word).toBe(true);
+    }
+  });
+
+  it("fills the grid from a list that holds long words only", () => {
+    // ABABABABA, ACACACACA and so on: any ten of them cross at the A.
+    const nine = [..."BCDEFGHIJK"].map(
+      (letter) => `A${letter}`.repeat(4) + "A"
+    );
+    expect(wordsOf(generate(1, 9, nine).grid).sort()).toEqual(nine);
+  });
+
+  it("gives up with a message that also holds when every grid was ambiguous", () => {
+    // The four words ring the 3×3 grid, and AXC stands in for ABC in any
+    // fill, so B and X are always exchangeable.
+    const ring = ["ABC", "ADE", "CFG", "EHG", "AXC"];
+    expect(() => generate(1, 3, ring)).toThrow(
+      /Nach 50 Versuchen .* nicht füllen oder nicht eindeutig lösen/
+    );
+  });
+
   it("puts every white cell into a word", () => {
     for (const { grid } of PUZZLES) {
       const white = (row: number, col: number) => grid[row]?.[col] != null;
@@ -235,7 +262,7 @@ describe("generateZahlenkreuzwort", () => {
 
   it("gives up with a clear message when the list cannot fill any grid", () => {
     expect(() => generate(1, SIZE, ["APFEL", "BIRNE", "KIRSCHE"])).toThrow(
-      "ließ sich nach 50 Versuchen nicht füllen"
+      "Nach 50 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
     );
   });
 
