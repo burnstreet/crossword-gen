@@ -56,3 +56,12 @@ Funktionalität: Lösungsseiten für Wortsuchen
     Dann hat das gedruckte A4-PDF 12 Seiten
     Und läuft keine Rätselseite über eine A4-Seite hinaus
     Und läuft keine Lösungsseite über eine A4-Seite hinaus
+
+  Szenario: Geht die Wortliste aus, erscheinen spätere Wortsuchen mit weniger Wörtern
+    Angenommen die Wortliste mit 20 verschiedenen Wörtern
+    Wenn ich das Tool mit "--wortsuche 2 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Und ich das Heft "heft.html" öffne
+    Dann endet der Aufruf mit Rückgabecode 0
+    Und stehen unter dem Gitter von Rätsel 1 12 gesuchte Wörter
+    Und stehen unter dem Gitter von Rätsel 2 8 gesuchte Wörter
+    Und kommt kein gesuchtes Wort in zwei Rätseln des Hefts vor

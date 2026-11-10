@@ -24,6 +24,7 @@ const options = program.opts<{
 const rng = createRng(options.seed);
 const words = loadWortliste(options.words);
 const raetsel: Raetsel[] = [];
+// No word is hidden in two Wortsuchen of the same Heft.
 let unused = words;
 for (let i = 0; i < options.wortsuche; i++) {
   const wortsuche = generateWortsuche({

@@ -2,7 +2,13 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import { Given, Then, WORTLISTE } from "./fixtures";
-import { leseFelder, leseGesuchteWoerter, raetselseite } from "./heft";
+import {
+  leseFelder,
+  leseGesuchteWoerter,
+  loesung,
+  pruefeKeinUeberlauf,
+  raetselseite,
+} from "./heft";
 
 const buchstabe = (i: number) => String.fromCharCode(65 + (Math.floor(i) % 26));
 
@@ -95,10 +101,6 @@ Then(
   }
 );
 
-function loesung(page: import("@playwright/test").Page, nummer: number) {
-  return page.locator(".solution").nth(nummer - 1);
-}
-
 Then(
   "sind in Lösung {int} genau die Felder der versteckten Wörter von Rätsel {int} farbig hinterlegt",
   async ({ page }, nummerLoesung: number, nummer: number) => {
@@ -123,44 +125,25 @@ Then(
   "sind in Lösung {int} die markierten Felder auch im Ausdruck farbig hinterlegt",
   async ({ page }, nummer: number) => {
     await page.emulateMedia({ media: "print" });
-    const markiert = loesung(page, nummer)
+    const farbe = await loesung(page, nummer)
       .locator(".grid [data-words]")
-      .first();
-    const stil = await markiert.evaluate((feld) => {
-      const css = getComputedStyle(feld);
-      return {
-        farbe: css.backgroundColor,
-        exakt: css.getPropertyValue("print-color-adjust"),
-      };
+      .first()
+      .evaluate((feld) => getComputedStyle(feld).backgroundColor);
+    expect(farbe).not.toBe("rgba(0, 0, 0, 0)");
+    // The Heft must not rely on the viewer ticking "print backgrounds": the PDF
+    // without that option still carries the fills, and loses them once the
+    // page asks for economy colours.
+    const ohneHintergruende = { format: "A4", printBackground: false } as const;
+    const mitMarkierung = await page.pdf(ohneHintergruende);
+    await page.addStyleTag({
+      content:
+        ".solution .grid > div { print-color-adjust: economy !important; -webkit-print-color-adjust: economy !important; }",
     });
-    expect(stil.farbe).not.toBe("rgba(0, 0, 0, 0)");
-    // Without "exact" the browser drops backgrounds unless print backgrounds are on.
-    expect(stil.exakt).toBe("exact");
+    const ohneMarkierung = await page.pdf(ohneHintergruende);
+    expect(mitMarkierung.length).toBeGreaterThan(ohneMarkierung.length);
   }
 );
 
 Then("läuft keine Lösungsseite über eine A4-Seite hinaus", async ({ page }) => {
-  const seiten = await page.locator("section.solutions").evaluateAll((seiten) =>
-    seiten.map((seite) => {
-      const rahmen = seite.getBoundingClientRect();
-      const mm = (px: number) => (px * 25.4) / 96;
-      return {
-        breite: mm(rahmen.width),
-        hoehe: mm(rahmen.height),
-        ragtHinaus:
-          seite.scrollHeight > seite.clientHeight ||
-          seite.scrollWidth > seite.clientWidth ||
-          [...seite.children].some((kind) => {
-            const k = kind.getBoundingClientRect();
-            return k.bottom > rahmen.bottom || k.right > rahmen.right;
-          }),
-      };
-    })
-  );
-  expect(seiten).not.toHaveLength(0);
-  for (const seite of seiten) {
-    expect(seite.breite).toBeLessThanOrEqual(210.01);
-    expect(seite.hoehe).toBeLessThanOrEqual(297.01);
-    expect(seite.ragtHinaus).toBe(false);
-  }
+  await pruefeKeinUeberlauf(page, "section.solutions");
 });
