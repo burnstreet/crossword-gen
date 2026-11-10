@@ -10,14 +10,9 @@ function liste(inhalt: string): string {
   return datei;
 }
 
-const GENUG = Array.from(
-  { length: 12 },
-  (_, i) => "W" + "ABCDEFGHIJKL"[i]
-).join("\n");
-
 describe("loadWortliste", () => {
   it("upper-cases, turns ß into SS and keeps umlauts", () => {
-    const woerter = loadWortliste(liste("Straße\nköln\nÜbung\n" + GENUG));
+    const woerter = loadWortliste(liste("Straße\nköln\nÜbung\n"));
     expect(woerter).toEqual(
       expect.arrayContaining(["STRASSE", "KÖLN", "ÜBUNG"])
     );
@@ -25,13 +20,13 @@ describe("loadWortliste", () => {
 
   it("drops duplicates, blank lines and entries with other characters", () => {
     const woerter = loadWortliste(
-      liste("Haus\n\nhaus\nHAUS\nA-B\nX Y\nCafé\n" + GENUG)
+      liste("Haus\n\nhaus\nHAUS\nA-B\nX Y\nCafé\n")
     );
     expect(woerter.filter((w) => w === "HAUS")).toHaveLength(1);
     expect(woerter).not.toContain("A-B");
     expect(woerter).not.toContain("CAFÉ");
     expect(woerter).not.toContain("");
-    expect(woerter).toHaveLength(13);
+    expect(woerter).toEqual(["HAUS"]);
   });
 
   it("reports a missing file in German", () => {
@@ -41,14 +36,16 @@ describe("loadWortliste", () => {
   });
 
   it("reports too few usable words in German", () => {
-    expect(() => loadWortliste(liste("Haus\nA-B\n"))).toThrow(
+    expect(() => loadWortliste(liste("A-B\n\nX Y\n"))).toThrow(
       /zu wenige brauchbare Wörter/
     );
   });
 });
 
 describe("mittlere Liste", () => {
-  const woerter = readFileSync("words/mittel.txt", "utf8").trim().split("\n");
+  const woerter = readFileSync("words/mittel.txt", "utf8")
+    .trim()
+    .split(/\r?\n/);
 
   it("holds only words of 3 to 7 letters from A-Z and ÄÖÜ", () => {
     expect(woerter.length).toBeGreaterThan(30000);

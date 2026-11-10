@@ -124,15 +124,32 @@ Funktionalität: Wortliste und Schreibweise
     Und meldet das Tool "Wortliste nicht gefunden"
     Und liegt im Ausgabeordner keine Datei "heft.html"
 
-  Szenario: Zu wenige brauchbare Wörter führen zu einer Fehlermeldung statt zu einem Heft
+  Szenario: Eine Liste ohne ein einziges brauchbares Wort führt zu einer Fehlermeldung statt zu einem Heft
     Angenommen die Wortliste mit den Wörtern:
       """
-      Apfel
-      Birne
       Haus 2
       Café
+      A-B
+
       """
     Wenn ich das Tool mit "--wortsuche 1 --seed 5 --words woerter.txt --out heft.html" aufrufe
     Dann endet der Aufruf mit Rückgabecode 1
     Und meldet das Tool "zu wenige brauchbare Wörter"
     Und liegt im Ausgabeordner keine Datei "heft.html"
+
+  Szenario: Eine kleine Liste ergibt eine Wortsuche mit weniger Wörtern
+    Angenommen die Wortliste mit den Wörtern:
+      """
+      Apfel
+      Birne
+      Kirsche
+      """
+    Wenn ich das Tool mit "--wortsuche 1 --seed 5 --words woerter.txt --out heft.html" aufrufe
+    Und ich das Heft "heft.html" öffne
+    Dann endet der Aufruf mit Rückgabecode 0
+    Und stehen unter dem Gitter von Rätsel 1 genau die gesuchten Wörter:
+      """
+      APFEL
+      BIRNE
+      KIRSCHE
+      """

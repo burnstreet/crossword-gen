@@ -1,12 +1,6 @@
 import { readFileSync } from "node:fs";
 
-/** Fewest usable words a Heft can be built from (one Wortsuche holds 12). */
-const MINDESTANZAHL = 12;
-
-/**
- * Reads a word list: one word per line. Words are upper-cased (ß becomes SS);
- * duplicates, blank lines and entries with characters outside A-Z and ÄÖÜ are dropped.
- */
+/** Reads a word list, one word per line. Normalizes to upper case and drops duplicates and invalid entries. */
 export function loadWortliste(path: string): string[] {
   let text: string;
   try {
@@ -22,9 +16,9 @@ export function loadWortliste(path: string): string[] {
         .filter((wort) => /^[A-ZÄÖÜ]+$/.test(wort))
     ),
   ];
-  if (woerter.length < MINDESTANZAHL) {
+  if (woerter.length === 0) {
     throw new Error(
-      `Die Wortliste enthält zu wenige brauchbare Wörter (${woerter.length}, mindestens ${MINDESTANZAHL}): ${path}`
+      `Die Wortliste enthält zu wenige brauchbare Wörter: ${path}`
     );
   }
   return woerter;
