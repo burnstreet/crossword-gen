@@ -53,17 +53,25 @@ try {
   console.error((fehler as Error).message);
   process.exit(1);
 }
-const raetsel: Raetsel[] = Array.from(
-  { length: Number(options.wortsuche) },
-  () => ({
-    type: "wortsuche",
-    ...generateWortsuche({
-      words,
-      size: Number(options.wortsucheGroesse),
-      wordCount: Number(options.wortsucheWoerter),
-      rng,
-    }),
-  })
-);
+const raetsel: Raetsel[] = [];
+// No word is hidden in two Wortsuchen of the same Heft.
+let unused = words;
+for (let i = 0; i < Number(options.wortsuche); i++) {
+  const wortsuche = generateWortsuche({
+    words: unused,
+    size: Number(options.wortsucheGroesse),
+    wordCount: Number(options.wortsucheWoerter),
+    rng,
+  });
+  if (wortsuche.placements.length === 0) {
+    console.error(
+      `Die Wortliste reicht nicht für ${options.wortsuche} Wortsuchen: Wortsuche ${i + 1} hätte kein einziges Wort. Es wurde kein Heft geschrieben.`
+    );
+    process.exit(1);
+  }
+  const used = new Set(wortsuche.placements.map((placement) => placement.word));
+  unused = unused.filter((word) => !used.has(word));
+  raetsel.push({ type: "wortsuche", ...wortsuche });
+}
 
 writeFileSync(options.out, renderHeft(raetsel));
