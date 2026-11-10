@@ -26,7 +26,13 @@ export type Zahlenkreuzwort = {
 };
 
 export type ZahlenkreuzwortOptions = {
+  /** The words the grid may be filled with. */
   words: readonly string[];
+  /**
+   * The whole loaded word list. Ambiguity is judged against it, so it also
+   * holds the words that are withheld from this puzzle.
+   */
+  dictionary: readonly string[];
   /** Edge length of the square grid. */
   size: number;
   stufe?: Stufe;
@@ -225,8 +231,29 @@ function createMatcher(
   };
 }
 
+/**
+ * True when a number could stand for a letter the grid does not use as well:
+ * that letter in place of a used one turns every word holding it into a word
+ * of the dictionary again.
+ */
+function isAmbiguous(
+  filled: readonly string[],
+  dictionary: ReadonlySet<string>,
+  alphabet: readonly string[]
+): boolean {
+  const used = new Set(filled.join(""));
+  const unused = alphabet.filter((letter) => !used.has(letter));
+  return [...used].some((from) => {
+    const affected = filled.filter((word) => word.includes(from));
+    return unused.some((to) =>
+      affected.every((word) => dictionary.has(word.split(from).join(to)))
+    );
+  });
+}
+
 export function generateZahlenkreuzwort({
   words,
+  dictionary,
   size,
   stufe = "mittel",
   rng,
@@ -244,13 +271,15 @@ export function generateZahlenkreuzwort({
     0
   );
   const matching = createMatcher(usable);
+  const known = new Set(dictionary);
+  const alphabet = [...new Set(dictionary.join(""))];
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     const black = generatePattern(size, maxLength, rng);
     if (!black) continue;
     const slots = slotsOf(black, size);
     const filled = fill(slots, matching, rng);
-    if (!filled) continue;
+    if (!filled || isAmbiguous(filled, known, alphabet)) continue;
 
     const grid: (string | null)[][] = Array.from({ length: size }, () =>
       Array(size).fill(null)

@@ -33,6 +33,11 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
     Dann stammt jedes Wort im Zahlengitter von Rätsel 1 aus der Wortliste
     Und kommt kein Wort im Zahlengitter von Rätsel 1 zweimal vor
 
+  Szenario: Keine Zahl könnte ebenso gut für einen unbenutzten Buchstaben stehen
+    Wenn ich das Tool mit "--zahlen 1 --seed 11 --words woerter.txt --out heft.html" aufrufe
+    Und ich das Heft "heft.html" öffne
+    Dann lässt sich in Rätsel 1 kein Buchstabe durch einen unbenutzten ersetzen, sodass wieder nur Wörter der Wortliste entstehen
+
   Szenario: Das Gitter hat die Form eines Kreuzwortgitters
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne

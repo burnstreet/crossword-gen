@@ -16,9 +16,16 @@ function generate(
   seed: number,
   size = SIZE,
   words = WORDS,
-  stufe?: Stufe
+  stufe?: Stufe,
+  dictionary = words
 ): Zahlenkreuzwort {
-  return generateZahlenkreuzwort({ words, size, stufe, rng: createRng(seed) });
+  return generateZahlenkreuzwort({
+    words,
+    dictionary,
+    size,
+    stufe,
+    rng: createRng(seed),
+  });
 }
 
 const distinct = (word: string) => new Set(word).size;
@@ -36,7 +43,41 @@ function wordsOf(grid: Zahlenkreuzwort["grid"]): string[] {
   );
 }
 
+// The letters a number could stand for instead of its own: a letter the grid
+// does not use, put in every cell of a used one, turns every word into a word
+// of the list again. Each entry reads "used>unused".
+function exchangeable(
+  grid: Zahlenkreuzwort["grid"],
+  list: ReadonlySet<string>
+): string[] {
+  const used = new Set(grid.flat().filter((letter) => letter !== null));
+  const unused = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"].filter(
+    (letter) => !used.has(letter)
+  );
+  return [...used].flatMap((from) =>
+    unused
+      .filter((to) =>
+        wordsOf(
+          grid.map((row) =>
+            row.map((letter) => (letter === from ? to : letter))
+          )
+        ).every((word) => list.has(word))
+      )
+      .map((to) => `${from}>${to}`)
+  );
+}
+
+// HAUS, MAUS and LAUS are the only words of four letters, and H, M and L
+// occur nowhere else. Places for four letters come in pairs or fours, so a
+// grid that has them holds some of the three words but never all, and the
+// letter of a missing one is exchangeable. Such a grid must not come out.
+const WITHOUT_HML = WORDS.filter(
+  (word) => word.length !== 4 && !/[HML]/.test(word)
+);
+const HAUS_MAUS_LAUS = [...WITHOUT_HML, "HAUS", "MAUS", "LAUS"];
+
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
+const TARGETED_SEEDS = SEEDS.slice(0, 50);
 const PUZZLES = SEEDS.map((seed) => generate(seed));
 
 describe("generateZahlenkreuzwort", () => {
@@ -160,6 +201,30 @@ describe("generateZahlenkreuzwort", () => {
       expect(seen.size).toBe(
         grid.flat().filter((letter) => letter !== null).length
       );
+    }
+  });
+
+  it("leaves no number that could stand for an unused letter as well", () => {
+    for (const { grid } of PUZZLES) {
+      expect(exchangeable(grid, WORD_SET)).toEqual([]);
+    }
+  });
+
+  it("leaves no exchangeable letter when the list holds HAUS, MAUS and LAUS", () => {
+    const list = new Set(HAUS_MAUS_LAUS);
+    for (const seed of TARGETED_SEEDS) {
+      const { grid } = generate(seed, 9, HAUS_MAUS_LAUS);
+      expect(exchangeable(grid, list), `seed ${seed}`).toEqual([]);
+    }
+  });
+
+  it("judges ambiguity by the whole list, not only by the words it may place", () => {
+    const list = new Set(HAUS_MAUS_LAUS);
+    // LAUS is withheld, as a word used earlier in the Heft would be.
+    const placeable = [...WITHOUT_HML, "HAUS", "MAUS"];
+    for (const seed of TARGETED_SEEDS) {
+      const { grid } = generate(seed, 9, placeable, undefined, HAUS_MAUS_LAUS);
+      expect(exchangeable(grid, list), `seed ${seed}`).toEqual([]);
     }
   });
 

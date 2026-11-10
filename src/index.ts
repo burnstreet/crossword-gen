@@ -99,6 +99,7 @@ try {
             type,
             ...generateZahlenkreuzwort({
               words: unused,
+              dictionary: words,
               size: Number(options.zahlenGroesse),
               stufe: options.schwierigkeit,
               rng,
