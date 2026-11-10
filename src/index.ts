@@ -23,9 +23,18 @@ const options = program.opts<{
 
 const rng = createRng(options.seed);
 const words = loadWortliste(options.words);
-const raetsel: Raetsel[] = Array.from({ length: options.wortsuche }, () => ({
-  type: "wortsuche",
-  ...generateWortsuche({ words, size: 20, wordCount: 12, rng }),
-}));
+const raetsel: Raetsel[] = [];
+let unused = words;
+for (let i = 0; i < options.wortsuche; i++) {
+  const wortsuche = generateWortsuche({
+    words: unused,
+    size: 20,
+    wordCount: 12,
+    rng,
+  });
+  const used = new Set(wortsuche.placements.map((placement) => placement.word));
+  unused = unused.filter((word) => !used.has(word));
+  raetsel.push({ type: "wortsuche", ...wortsuche });
+}
 
 writeFileSync(options.out, renderHeft(raetsel));
