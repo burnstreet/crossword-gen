@@ -8,7 +8,7 @@ const BEREICH: Record<string, [min: number, max: number]> = {
   seed: [0, 2 ** 32 - 1],
   wortsucheGroesse: [4, Infinity],
   wortsucheWoerter: [1, Infinity],
-  zahlenGroesse: [5, Infinity],
+  zahlenGroesse: [3, Infinity],
 };
 
 /** Returns a German error message for the first invalid option, or undefined. */
@@ -29,6 +29,13 @@ export function pruefeOptionen(
   const stufe = optionen.schwierigkeit;
   if (stufe !== undefined && !(STUFEN as readonly unknown[]).includes(stufe)) {
     return `--schwierigkeit muss leicht, mittel oder schwer sein (Angabe: ${stufe}).`;
+  }
+  // With an even edge the lattice is not point-symmetric and the fill dead-ends.
+  if (
+    optionen.zahlenGroesse !== undefined &&
+    Number(optionen.zahlenGroesse) % 2 === 0
+  ) {
+    return `--zahlen-groesse muss eine ungerade ganze Zahl ab 3 sein (Angabe: ${optionen.zahlenGroesse}).`;
   }
   if (!Number(optionen.wortsuche) && !Number(optionen.zahlen)) {
     return "Keine Rätsel angefordert: --wortsuche oder --zahlen muss größer als 0 sein.";
