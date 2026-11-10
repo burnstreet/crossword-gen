@@ -157,6 +157,22 @@ describe("generateWortsuche", () => {
     }
   });
 
+  it("hides every word exactly once in dense grids, longest first", () => {
+    for (const seed of SEEDS) {
+      const { grid, placements } = generateWortsuche({
+        words: WORDS,
+        size: 7,
+        wordCount: 8,
+        rng: createRng(seed),
+      });
+      const lengths = placements.map(({ word }) => word.length);
+      expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+      for (const { word } of placements) {
+        expect(occurrences(grid, word), word).toBe(1);
+      }
+    }
+  });
+
   it("does not hide a word that cannot be told from a repeat in another", () => {
     // HAUSHAUS contains HAUS twice, so no grid holding it shows HAUS once.
     for (const seed of SEEDS) {

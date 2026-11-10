@@ -105,7 +105,11 @@ function hide(
     }
   }
 
-  return { grid, placements };
+  // Replacement rounds can add a longer word after shorter ones.
+  return {
+    grid,
+    placements: placements.sort((a, b) => b.word.length - a.word.length),
+  };
 }
 
 /** The places where the word reads in the grid; a palindrome is one place. */
@@ -115,6 +119,7 @@ function countOccurrences(grid: string[][], word: string): number {
   grid.forEach((line, row) =>
     line.forEach((_, col) =>
       DIRECTIONS.forEach((direction) => {
+        if (grid[row][col] !== letters[0]) return;
         const cells = cellsOf({ word, row, col, direction });
         if (cells.every(([r, c], i) => grid[r]?.[c] === letters[i])) {
           places.add(
@@ -145,23 +150,26 @@ export function generateWortsuche({
         word.length <= Math.min(MAX_WORD_LENGTH, size)
     )
   );
-  // Every round ends with a grid in which each hidden word occurs once. A
-  // word that still occurs twice after several fillings is built into the
-  // grid itself (e.g. HAUS inside HAUSHAUS) and is struck from the candidates,
-  // so the loop ends.
+  // Words still repeated after FILL_TRIES fillings are struck and the grid is
+  // built anew: a word repeated in every filling is part of the placed words
+  // themselves (HAUS inside HAUSHAUS).
   for (;;) {
     const { grid, placements } = hide([...candidates], { size, ...options });
-    let filled: string[][] = [];
-    let repeated: string[] = [];
-    for (let i = 0; i < FILL_TRIES && (i === 0 || repeated.length > 0); i++) {
+    const hidden = placements.map(({ word }) => word);
+    let filled: string[][];
+    let repeated: string[];
+    let always = hidden;
+    let tries = 0;
+    do {
       filled = grid.map((row) =>
         row.map((letter) => letter ?? rng.pick(FILL_LETTERS))
       );
-      repeated = placements
-        .map(({ word }) => word)
-        .filter((word) => countOccurrences(filled, word) !== 1);
-    }
+      repeated = hidden.filter((word) => countOccurrences(filled, word) !== 1);
+      always = always.filter((word) => repeated.includes(word));
+    } while (repeated.length > 0 && ++tries < FILL_TRIES);
     if (repeated.length === 0) return { grid: filled, placements };
-    for (const word of repeated) candidates.splice(candidates.indexOf(word), 1);
+    for (const word of always.length > 0 ? always : repeated) {
+      candidates.splice(candidates.indexOf(word), 1);
+    }
   }
 }
