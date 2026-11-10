@@ -25,6 +25,31 @@ function cellsOf(placement: Wortsuche["placements"][number]): string[] {
   );
 }
 
+// Places where the word can be read in any of the eight directions; a
+// palindrome read from both ends is one place.
+function occurrences(grid: string[][], word: string): number {
+  const places = new Set<string>();
+  const letters = [...word];
+  grid.forEach((line, r) =>
+    line.forEach((_, c) => {
+      for (const dr of [-1, 0, 1]) {
+        for (const dc of [-1, 0, 1]) {
+          if (!dr && !dc) continue;
+          const cells = letters.map((_, i) => [r + i * dr, c + i * dc]);
+          if (cells.every(([cr, cc], i) => grid[cr]?.[cc] === letters[i])) {
+            places.add(
+              cells
+                .map((cell) => cell.join(","))
+                .sort()
+                .join(";")
+            );
+          }
+        }
+      }
+    })
+  );
+  return places.size;
+}
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
 const PUZZLES = SEEDS.map((seed) => generate(seed));
 
@@ -122,5 +147,49 @@ describe("generateWortsuche", () => {
   it("leaves the word list untouched", () => {
     const words = Object.freeze([...WORDS]);
     expect(() => generate(3, words)).not.toThrow();
+  });
+
+  it("hides every word exactly once, in 200 puzzles", () => {
+    for (const { grid, placements } of PUZZLES) {
+      for (const { word } of placements) {
+        expect(occurrences(grid, word), word).toBe(1);
+      }
+    }
+  });
+
+  it("does not hide a word that cannot be told from a repeat in another", () => {
+    // HAUSHAUS contains HAUS twice, so no grid holding it shows HAUS once.
+    for (const seed of SEEDS) {
+      const { grid, placements } = generateWortsuche({
+        words: ["HAUSHAUS", "HAUS", "MAUS"],
+        size: 10,
+        wordCount: 3,
+        rng: createRng(seed),
+      });
+      expect(placements.length).toBeGreaterThan(0);
+      for (const { word } of placements) {
+        expect(occurrences(grid, word), word).toBe(1);
+      }
+    }
+  });
+
+  it("takes the edge length and word count from the options", () => {
+    const { grid, placements } = generateWortsuche({
+      words: WORDS,
+      size: 8,
+      wordCount: 3,
+      rng: createRng(5),
+    });
+    expect(grid).toHaveLength(8);
+    expect(placements).toHaveLength(3);
+    for (const { word } of placements)
+      expect(word.length).toBeLessThanOrEqual(8);
+  });
+
+  it("places the longest words first", () => {
+    for (const { placements } of PUZZLES) {
+      const lengths = placements.map(({ word }) => word.length);
+      expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+    }
   });
 });

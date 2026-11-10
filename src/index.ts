@@ -9,6 +9,8 @@ const program = new Command()
   .name("raetselheft")
   .description("Erzeugt ein Rätselheft als eigenständige HTML-Datei")
   .option("--wortsuche <n>", "Anzahl Wortsuchen", Number, 0)
+  .option("--wortsuche-groesse <n>", "Kantenlänge der Wortsuche", Number, 20)
+  .option("--wortsuche-woerter <n>", "Wörter pro Wortsuche", Number, 12)
   .requiredOption("--seed <n>", "Seed", Number)
   .requiredOption("--words <pfad>", "Wortliste")
   .option("--out <pfad>", "Ausgabedatei", "heft.html")
@@ -16,6 +18,8 @@ const program = new Command()
 
 const options = program.opts<{
   wortsuche: number;
+  wortsucheGroesse: number;
+  wortsucheWoerter: number;
   seed: number;
   words: string;
   out: string;
@@ -25,7 +29,12 @@ const rng = createRng(options.seed);
 const words = loadWortliste(options.words);
 const raetsel: Raetsel[] = Array.from({ length: options.wortsuche }, () => ({
   type: "wortsuche",
-  ...generateWortsuche({ words, size: 20, wordCount: 12, rng }),
+  ...generateWortsuche({
+    words,
+    size: options.wortsucheGroesse,
+    wordCount: options.wortsucheWoerter,
+    rng,
+  }),
 }));
 
 writeFileSync(options.out, renderHeft(raetsel));

@@ -157,3 +157,17 @@ Then("läuft keine Rätselseite über eine A4-Seite hinaus", async ({ page }) =>
     expect(seite.ragtHinaus).toBe(false);
   }
 });
+
+Then(
+  "kommt jedes gesuchte Wort von Rätsel {int} genau einmal im Gitter vor",
+  async ({ page }, nummer: number) => {
+    const gitter = await leseGitter(page, nummer);
+    for (const wort of await leseGesuchteWoerter(page, nummer)) {
+      // A palindrome reads the same from both ends; that is one place.
+      const orte = new Set(
+        findeVorkommen(gitter, wort).map((v) => v.sort().join(";"))
+      );
+      expect(orte.size, wort).toBe(1);
+    }
+  }
+);

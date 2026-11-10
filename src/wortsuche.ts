@@ -51,12 +51,10 @@ export function cellsOf({
   return [...word].map((_, i) => [row + i * dRow, col + i * dCol]);
 }
 
-export function generateWortsuche({
-  words,
-  size,
-  wordCount,
-  rng,
-}: WortsucheOptions): Wortsuche {
+function hide(
+  candidates: string[],
+  { size, wordCount, rng }: Omit<WortsucheOptions, "words">
+) {
   const grid: (string | undefined)[][] = Array.from({ length: size }, () =>
     Array(size).fill(undefined)
   );
@@ -94,13 +92,6 @@ export function generateWortsuche({
     }
   };
 
-  const candidates = rng.shuffle(
-    [...new Set(words)].filter(
-      (word) =>
-        word.length >= MIN_WORD_LENGTH &&
-        word.length <= Math.min(MAX_WORD_LENGTH, size)
-    )
-  );
   const placements: Placement[] = [];
   // Long words first: they are the hardest to fit. Each round draws
   // replacements for the words that found no room in the round before.
@@ -114,10 +105,63 @@ export function generateWortsuche({
     }
   }
 
-  return {
-    grid: grid.map((row) =>
-      row.map((letter) => letter ?? rng.pick(FILL_LETTERS))
-    ),
-    placements,
-  };
+  return { grid, placements };
+}
+
+/** The places where the word reads in the grid; a palindrome is one place. */
+function countOccurrences(grid: string[][], word: string): number {
+  const letters = [...word];
+  const places = new Set<string>();
+  grid.forEach((line, row) =>
+    line.forEach((_, col) =>
+      DIRECTIONS.forEach((direction) => {
+        const cells = cellsOf({ word, row, col, direction });
+        if (cells.every(([r, c], i) => grid[r]?.[c] === letters[i])) {
+          places.add(
+            cells
+              .map((cell) => cell.join(","))
+              .sort()
+              .join(";")
+          );
+        }
+      })
+    )
+  );
+  return places.size;
+}
+
+const FILL_TRIES = 10;
+
+export function generateWortsuche({
+  words,
+  size,
+  ...options
+}: WortsucheOptions): Wortsuche {
+  const { rng } = options;
+  const candidates = rng.shuffle(
+    [...new Set(words)].filter(
+      (word) =>
+        word.length >= MIN_WORD_LENGTH &&
+        word.length <= Math.min(MAX_WORD_LENGTH, size)
+    )
+  );
+  // Every round ends with a grid in which each hidden word occurs once. A
+  // word that still occurs twice after several fillings is built into the
+  // grid itself (e.g. HAUS inside HAUSHAUS) and is struck from the candidates,
+  // so the loop ends.
+  for (;;) {
+    const { grid, placements } = hide([...candidates], { size, ...options });
+    let filled: string[][] = [];
+    let repeated: string[] = [];
+    for (let i = 0; i < FILL_TRIES && (i === 0 || repeated.length > 0); i++) {
+      filled = grid.map((row) =>
+        row.map((letter) => letter ?? rng.pick(FILL_LETTERS))
+      );
+      repeated = placements
+        .map(({ word }) => word)
+        .filter((word) => countOccurrences(filled, word) !== 1);
+    }
+    if (repeated.length === 0) return { grid: filled, placements };
+    for (const word of repeated) candidates.splice(candidates.indexOf(word), 1);
+  }
 }
