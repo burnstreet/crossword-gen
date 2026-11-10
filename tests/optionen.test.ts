@@ -24,10 +24,21 @@ describe("pruefeOptionen", () => {
     ["wortsuche", ""],
     ["wortsucheGroesse", 3],
     ["wortsucheWoerter", 0],
-    ["zahlenGroesse", 4],
+    ["zahlenGroesse", 2],
   ])("rejects %s = %s and names the option", (key, value) => {
     const flag = "--" + key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
     expect(pruefeOptionen({ wortsuche: 1, [key]: value })).toContain(flag);
+  });
+
+  it("accepts the three Stufen and refuses any other", () => {
+    for (const stufe of ["leicht", "mittel", "schwer"]) {
+      expect(
+        pruefeOptionen({ zahlen: 1, schwierigkeit: stufe })
+      ).toBeUndefined();
+    }
+    expect(pruefeOptionen({ zahlen: 1, schwierigkeit: "extrem" })).toContain(
+      "--schwierigkeit muss leicht, mittel oder schwer sein"
+    );
   });
 
   it("accepts options at their lower bound", () => {
@@ -39,5 +50,15 @@ describe("pruefeOptionen", () => {
         zahlenGroesse: 5,
       })
     ).toBeUndefined();
+  });
+
+  it.each([6, 12, "12"])("rejects the even Zahlen edge length %s", (value) => {
+    expect(pruefeOptionen({ zahlen: 1, zahlenGroesse: value })).toMatch(
+      /--zahlen-groesse muss eine ungerade ganze Zahl ab 3 sein/
+    );
+  });
+
+  it("accepts the odd Zahlen edge length 3", () => {
+    expect(pruefeOptionen({ zahlen: 1, zahlenGroesse: 3 })).toBeUndefined();
   });
 });

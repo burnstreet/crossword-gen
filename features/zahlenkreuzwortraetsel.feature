@@ -11,14 +11,14 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
     Dann endet der Aufruf mit Rückgabecode 0
-    Und trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1"
+    Und trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
     Und hat das Gitter von Rätsel 1 13 Zeilen und 13 Spalten
     Und enthält die Seite von Rätsel 1 außer Titel, Gitter und Codestreifen keinen Text
 
-  Szenario: Jedes weiße Feld zeigt nur eine kleine Zahl in der Ecke
+  Szenario: Jedes weiße Feld außerhalb des Startworts zeigt nur eine kleine Zahl in der Ecke
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
-    Dann zeigt jedes weiße Feld von Rätsel 1 nur seine Zahl in der oberen linken Ecke
+    Dann zeigt jedes weiße Feld außerhalb des Startworts von Rätsel 1 nur seine Zahl in der oberen linken Ecke
     Und zeigen die Schwarzfelder von Rätsel 1 nichts
 
   Szenario: Jede Zahl steht für genau einen Buchstaben
@@ -48,7 +48,7 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
   Szenario: Der Codestreifen hat ein Feld pro verwendeter Zahl
     Wenn ich das Tool mit "--zahlen 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
-    Dann hat der Codestreifen von Rätsel 1 genau ein leeres Feld pro verwendeter Zahl
+    Dann hat der Codestreifen von Rätsel 1 genau ein Feld pro verwendeter Zahl
     Und hat der Codestreifen von Rätsel 1 höchstens 29 Felder
     Und steht der Codestreifen von Rätsel 1 unter dem Gitter
 
@@ -62,8 +62,8 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
   Szenario: Mehrere Zahlenkreuzworträtsel bekommen je eine Seite mit laufender Nummer
     Wenn ich das Tool mit "--zahlen 2 --zahlen-groesse 9 --seed 7 --words woerter.txt --out heft.html" aufrufe
     Und ich das Heft "heft.html" öffne
-    Dann trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1"
-    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 2"
+    Dann trägt Rätsel 1 den Titel "Zahlenkreuzworträtsel 1 (mittel)"
+    Und trägt Rätsel 2 den Titel "Zahlenkreuzworträtsel 2 (mittel)"
     Und läuft keine Rätselseite über eine A4-Seite hinaus
 
   Szenario: Die Kantenlänge lässt sich ändern

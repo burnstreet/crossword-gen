@@ -1,7 +1,22 @@
 import type { Direction, Placement } from "./wortsuche";
 import type { Rng } from "./zufall";
 
+/** Difficulty: how many different letters the Startwort gives away. */
+export type Stufe = "leicht" | "mittel" | "schwer";
+
+/** Wanted count of different letters in the Startwort, bounds included. */
+const BUCHSTABEN: Record<Stufe, [min: number, max: number]> = {
+  leicht: [6, Infinity],
+  mittel: [4, 5],
+  schwer: [3, 3],
+};
+
+export const STUFEN = Object.keys(BUCHSTABEN) as Stufe[];
+
 export type Zahlenkreuzwort = {
+  stufe: Stufe;
+  /** The one word that is already entered; one of placements. */
+  startwort: Placement;
   /** Solution letters indexed [row][col]; null marks a black cell. */
   grid: (string | null)[][];
   /** The number that stands for each letter of the grid, counted from 1. */
@@ -20,8 +35,26 @@ export type ZahlenkreuzwortOptions = {
   dictionary: readonly string[];
   /** Edge length of the square grid. */
   size: number;
+  stufe?: Stufe;
   rng: Rng;
 };
+
+/** The word with the fewest letters off the range of the Stufe, ties at random. */
+function chooseStartwort(
+  placements: readonly Placement[],
+  stufe: Stufe,
+  rng: Rng
+): Placement {
+  const [min, max] = BUCHSTABEN[stufe];
+  const distance = ({ word }: Placement) => {
+    const count = new Set(word).size;
+    return Math.max(0, min - count, count - max);
+  };
+  const nearest = Math.min(...placements.map(distance));
+  return rng.pick(
+    placements.filter((placement) => distance(placement) === nearest)
+  );
+}
 
 const ATTEMPTS = 50;
 /** Words tried per fill before the pattern is given up. */
@@ -222,6 +255,7 @@ export function generateZahlenkreuzwort({
   words,
   dictionary,
   size,
+  stufe = "mittel",
   rng,
 }: ZahlenkreuzwortOptions): Zahlenkreuzwort {
   // With an even edge the mirror image of a black cell at two odd coordinates
@@ -261,7 +295,8 @@ export function generateZahlenkreuzwort({
     const numbers = Object.fromEntries(
       rng.shuffle(letters).map((letter, i) => [letter, i + 1])
     );
-    return { grid, numbers, placements };
+    const startwort = chooseStartwort(placements, stufe, rng);
+    return { grid, numbers, placements, stufe, startwort };
   }
   throw new Error(
     `Das Zahlenkreuzworträtsel ließ sich nach ${ATTEMPTS} Versuchen nicht füllen. Eine größere Wortliste oder eine andere Gittergröße kann helfen.`
