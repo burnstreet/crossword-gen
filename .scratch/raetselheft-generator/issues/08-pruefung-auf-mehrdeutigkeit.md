@@ -12,7 +12,7 @@ Maßgeblich ist die Spec im selben Verzeichnis, Abschnitt „Zahlenkreuzworträt
 
 - [x] Der vitest-Test steht vor dem Code
 - [x] Für jeden Buchstaben im gefüllten Gitter wird jeder im Gitter unbenutzte Buchstabe an seiner Stelle eingesetzt; ergeben sich an allen betroffenen Wortplätzen wieder Wörter der Liste, gilt das Gitter als mehrdeutig
-- [x] Ein mehrdeutiges Gitter wird verworfen und zählt als erfolgloser Versuch im Sinne der Grenze von 50 Versuchen
+- [x] Ein mehrdeutiges Gitter wird verworfen und zählt als erfolgloser Versuch im Sinne der Grenze von 250 Versuchen
 - [x] Geprüft wird gegen die ganze geladene Wortliste, auch gegen Wörter, die im Heft schon verwendet sind
 - [x] Gezielter Testfall mit einer Wortliste, die HAUS, MAUS und LAUS enthält: Der Generator liefert kein Gitter, in dem H, M oder L austauschbar ist
 - [x] vitest-Eigenschaftstest über etwa 200 Seeds: In keinem erzeugten Gitter lässt sich ein Buchstabe durch einen unbenutzten ersetzen, sodass wieder nur Wörter der Liste entstehen

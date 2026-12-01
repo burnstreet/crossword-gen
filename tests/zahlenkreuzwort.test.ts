@@ -170,6 +170,15 @@ describe("generateZahlenkreuzwort", () => {
     }
   });
 
+  it("places words of up to ten letters and none longer", () => {
+    const list = loadWortliste("words/pokemon-attacken.txt");
+    const lengths = wordsOf(generate(1, SIZE, list).grid).map(
+      (word) => word.length
+    );
+    expect(Math.max(...lengths)).toBeGreaterThan(7);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(10);
+  });
+
   it("fills the grid from a list that holds long words only", () => {
     // ABABABABA, ACACACACA and so on: any ten of them cross at the A.
     const nine = [..."BCDEFGHIJK"].map(
@@ -183,7 +192,7 @@ describe("generateZahlenkreuzwort", () => {
     // fill, so B and X are always exchangeable.
     const ring = ["ABC", "ADE", "CFG", "EHG", "AXC"];
     expect(() => generate(1, 3, ring)).toThrow(
-      /Nach 50 Versuchen .* nicht füllen oder nicht eindeutig lösen/
+      /Nach 250 Versuchen .* nicht füllen oder nicht eindeutig lösen/
     );
   });
 
@@ -262,7 +271,7 @@ describe("generateZahlenkreuzwort", () => {
 
   it("gives up with a clear message when the list cannot fill any grid", () => {
     expect(() => generate(1, SIZE, ["APFEL", "BIRNE", "KIRSCHE"])).toThrow(
-      "Nach 50 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
+      "Nach 250 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
     );
   });
 

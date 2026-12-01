@@ -219,6 +219,8 @@ ergab für beide Listen 0 Fehlschläge und 1,151 Versuche im Mittel (höchstens 
 
 ### Schwarzfeld-Muster: Wortplätze über 7 Felder teilen
 
+Die Messung gilt für `MAX_WORD_LENGTH = 7`.
+
 Der Generator teilt jeden Wortplatz mit mehr als 7 Feldern, unabhängig vom längsten Wort der Liste. Schnitte, die
 mehr als 5 Schwarzfelder zu einem Block verbinden, nimmt er nur, wo kein anderer möglich ist. Vorher schnitt er nur Plätze, die länger
 waren als das längste Wort; mit einer Liste mit langen Wörtern blieb das 13×13-Gitter darum unfüllbar. Gemessen

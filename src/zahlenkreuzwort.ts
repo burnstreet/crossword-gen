@@ -68,7 +68,7 @@ function chooseStartwort(
   );
 }
 
-const ATTEMPTS = 50;
+const ATTEMPTS = 250;
 /** Words tried per fill before the pattern is given up. */
 const STEP_LIMIT = 2000;
 
@@ -133,7 +133,7 @@ function blockOf(
  * Longest place for a word; longer runs of white cells are split by black
  * cells, because long places are hard to fill.
  */
-const MAX_WORD_LENGTH = 7;
+const MAX_WORD_LENGTH = 10;
 /** Black cells joined along their edges; a cut that joins more is a last resort. */
 const MAX_BLOCK = 5;
 

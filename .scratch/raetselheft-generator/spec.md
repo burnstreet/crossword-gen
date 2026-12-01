@@ -151,9 +151,9 @@ Wortsuche
 Zahlenkreuzworträtsel
 
 - Gittermuster in Gitterform wie im Beispielbild: Zeilen und Spalten mit geradem Index tragen Wörter, Felder mit zwei ungeraden Koordinaten sind schwarz. Weitere, punktsymmetrisch gesetzte Schwarzfelder teilen die Zeilen und Spalten in Wörter.
-- Ein Muster ist gültig, wenn kein Wort zwei Buchstaben lang ist, kein Wort länger ist als das längste Wort der Liste, alle weißen Felder zusammenhängen und jedes weiße Feld zu mindestens einem Wort ab drei Buchstaben gehört.
+- Ein Muster ist gültig, wenn kein Wort zwei Buchstaben lang ist, kein Wort länger ist als das längste Wort der Liste (höchstens 10 Buchstaben; längere Wörter der Liste werden im Zahlenkreuzworträtsel nicht verwendet, längere Plätze teilen Schwarzfelder), alle weißen Felder zusammenhängen und jedes weiße Feld zu mindestens einem Wort ab drei Buchstaben gehört.
 - Gefüllt wird per Backtracking über die Wortplätze. Als Nächstes kommt immer der Platz mit den wenigsten passenden Wörtern. Passende Wörter liefert ein Index nach Länge, Position und Buchstabe.
-- Jeder Füllversuch hat ein Schrittlimit. Ist es erreicht, wird aus dem Seed ein neues Muster abgeleitet. Nach 50 erfolglosen Versuchen bricht der Lauf mit Fehler ab.
+- Jeder Füllversuch hat ein Schrittlimit. Ist es erreicht, wird aus dem Seed ein neues Muster abgeleitet. Nach 250 erfolglosen Versuchen bricht der Lauf mit Fehler ab.
 - Die im Gitter vorkommenden Buchstaben werden gemischt und ab 1 durchnummeriert. Der Codestreifen hat so viele Felder wie Buchstaben vorkommen, höchstens 29.
 - Startwort nach Stufe, gemessen an der Zahl verschiedener Buchstaben: leicht mindestens 6, mittel 4 bis 5, schwer 3. Gibt es kein passendes Wort im Gitter, gilt das mit dem geringsten Abstand zur Vorgabe.
 - Das Startwort ist auf der Rätselseite im Gitter eingetragen, seine Buchstaben zusätzlich im Codestreifen. Andere Felder mit denselben Zahlen bleiben leer.
