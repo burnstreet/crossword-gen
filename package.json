@@ -2,15 +2,16 @@
   "name": "zahlenkreuzwortraetsel-generator",
   "version": "1.0.0",
   "description": "Generator für Rätselhefte mit Wortsuchen und Zahlenkreuzworträtseln",
+  "packageManager": "pnpm@12.8.1",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "pnpm test:unit && pnpm test:e2e",
     "test:unit": "vitest run",
-    "test:e2e": "npm run build && bddgen && playwright test",
+    "test:e2e": "pnpm build && bddgen && playwright test",
     "mittelliste": "ts-node scripts/mittelliste.ts",
     "prepare": "husky"
   },

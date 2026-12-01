@@ -277,12 +277,12 @@ Schwarzfeld; jetzt haben die Wörter 3 bis 7 Buchstaben wie mit der mittleren Li
 Neu erzeugen:
 
     python -I scripts/dewiktionary-lemmata.py <dump.xml.bz2> <lemmata.txt>
-    npx ts-node scripts/haeufigkeit-zuordnen.ts <lemmata.txt> <de_full.txt> words/wiktionary-lemmata.tsv
-    npm run mittelliste
-    npx ts-node scripts/wortlisten-befund.ts schwellen words/wiktionary-lemmata.tsv
-    npx ts-node scripts/wortlisten-befund.ts stichprobe words/mittel.txt <neue-stichprobe.tsv>
-    npx ts-node scripts/wortlisten-befund.ts stats <downloadVerzeichnis> <ausgabeVerzeichnis>
-    npx ts-node scripts/wortlisten-befund.ts labels docs/wortlisten-stichproben
+    pnpm exec ts-node scripts/haeufigkeit-zuordnen.ts <lemmata.txt> <de_full.txt> words/wiktionary-lemmata.tsv
+    pnpm mittelliste
+    pnpm exec ts-node scripts/wortlisten-befund.ts schwellen words/wiktionary-lemmata.tsv
+    pnpm exec ts-node scripts/wortlisten-befund.ts stichprobe words/mittel.txt <neue-stichprobe.tsv>
+    pnpm exec ts-node scripts/wortlisten-befund.ts stats <downloadVerzeichnis> <ausgabeVerzeichnis>
+    pnpm exec ts-node scripts/wortlisten-befund.ts labels docs/wortlisten-stichproben
 
 `stats` schreibt die unbewerteten Stichproben in ein leeres Ausgabeverzeichnis (es überschreibt nie vorhandene
 Dateien) und liest `words/word_list_german_uppercase_spell_checked.txt`. Es erwartet im Download-Verzeichnis `enz/words`, `nouns/nouns.csv`, `frami/de_DE_frami.dic` und
