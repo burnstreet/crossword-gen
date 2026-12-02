@@ -38,7 +38,11 @@ const DIRECTIONS: readonly Direction[] = [
   [1, 1],
 ];
 
+const UMLAUTE = /[ÄÖÜ]/;
 const FILL_LETTERS = [...ALPHABET];
+const FILL_LETTERS_WITHOUT_UMLAUTE = FILL_LETTERS.filter(
+  (letter) => !UMLAUTE.test(letter)
+);
 const MIN_WORD_LENGTH = 4;
 const MAX_WORD_LENGTH = 12;
 
@@ -157,13 +161,18 @@ export function generateWortsuche({
   for (;;) {
     const { grid, placements } = hide([...candidates], { size, ...options });
     const hidden = placements.map(({ word }) => word);
+    // Umlauts only fill the grid when a hidden word has one, so they give no
+    // word away and a grid without such words shows none.
+    const fillLetters = hidden.some((word) => UMLAUTE.test(word))
+      ? FILL_LETTERS
+      : FILL_LETTERS_WITHOUT_UMLAUTE;
     let filled: string[][];
     let repeated: string[];
     let always = hidden;
     let tries = 0;
     do {
       filled = grid.map((row) =>
-        row.map((letter) => letter ?? rng.pick(FILL_LETTERS))
+        row.map((letter) => letter ?? rng.pick(fillLetters))
       );
       repeated = hidden.filter((word) => countOccurrences(filled, word) !== 1);
       always = always.filter((word) => repeated.includes(word));

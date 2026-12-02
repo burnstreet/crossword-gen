@@ -11,6 +11,8 @@ export type RaetselOptions = {
   wortsucheWoerter: number;
   zahlenGroesse: number;
   stufe: Stufe;
+  /** Patterns tried per Zahlenkreuzworträtsel; the generator's default when absent. */
+  versuche?: number;
 };
 
 /**
@@ -41,6 +43,7 @@ export function generateRaetsel(
         dictionary: words,
         size: options.zahlenGroesse,
         stufe: options.stufe,
+        attempts: options.versuche,
         rng,
       }),
     }),

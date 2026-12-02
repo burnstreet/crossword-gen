@@ -26,6 +26,8 @@ describe("pruefeOptionen", () => {
     ["wortsucheWoerter", 0],
     ["wortsucheWoerter", 71],
     ["zahlenGroesse", 2],
+    ["versuche", 0],
+    ["versuche", 1.5],
   ])("rejects %s = %s and names the option", (key, value) => {
     const flag = "--" + key.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
     expect(pruefeOptionen({ wortsuche: 1, [key]: value })).toContain(flag);
@@ -49,6 +51,7 @@ describe("pruefeOptionen", () => {
         wortsucheGroesse: 4,
         wortsucheWoerter: 1,
         zahlenGroesse: 5,
+        versuche: 1,
       })
     ).toBeUndefined();
   });

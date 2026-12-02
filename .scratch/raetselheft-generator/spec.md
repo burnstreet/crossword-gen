@@ -62,7 +62,7 @@ Wortsuche
 24. Als Löser möchte ich Wörter in allen acht Richtungen finden (waagerecht, senkrecht, diagonal, jeweils vorwärts und rückwärts), damit das Rätsel fordernd ist.
 25. Als Löser möchte ich, dass sich Wörter kreuzen dürfen, damit das Gitter dichter und reizvoller ist.
 26. Als Löser möchte ich, dass jedes gesuchte Wort genau einmal im Gitter vorkommt, damit die Lösung eindeutig ist.
-27. Als Löser möchte ich, dass die übrigen Felder mit zufälligen Buchstaben einschließlich Umlauten gefüllt sind, damit Wörter mit Umlauten nicht auffallen.
+27. Als Löser möchte ich, dass die übrigen Felder mit zufälligen Buchstaben gefüllt sind, und zwar nur dann auch mit Umlauten, wenn ein verstecktes Wort einen Umlaut hat, damit Wörter mit Umlauten nicht auffallen und ein Gitter ohne Umlaut-Wörter keine Umlaute zeigt.
 28. Als Heftersteller möchte ich Gittergröße, Wortanzahl und Wortlängen der Wortsuche mit sinnvollen Standards (20×20, 12 Wörter, 4 bis 12 Buchstaben), damit ein Aufruf ohne weitere Angaben eine volle A4-Seite ergibt.
 29. Als Heftersteller möchte ich Gittergröße und Wortanzahl der Wortsuche ändern können, damit ich leichtere oder schwerere Hefte bauen kann.
 30. Als Heftersteller möchte ich, dass die Wortsuche mit weniger Wörtern erscheint, wenn nicht alle ins Gitter passen, damit der Lauf nicht an einem einzelnen Wort scheitert.
@@ -121,17 +121,18 @@ Module
 
 Kommandozeile (Vertrag)
 
-| Option                    | Bedeutung                         | Standard                     |
-| ------------------------- | --------------------------------- | ---------------------------- |
-| `--wortsuche <n>`         | Anzahl Wortsuchen                 | 0                            |
-| `--zahlen <n>`            | Anzahl Zahlenkreuzworträtsel      | 0                            |
-| `--seed <n>`              | Seed                              | zufällig, wird ausgegeben    |
-| `--words <pfad>`          | Wortliste                         | mitgelieferte mittlere Liste |
-| `--out <pfad>`            | Ausgabedatei                      | `heft.html`                  |
-| `--schwierigkeit <stufe>` | leicht, mittel oder schwer        | mittel                       |
-| `--wortsuche-groesse <n>` | Kantenlänge Wortsuche             | 20                           |
-| `--wortsuche-woerter <n>` | Wortanzahl Wortsuche              | 12                           |
-| `--zahlen-groesse <n>`    | Kantenlänge Zahlenkreuzworträtsel | 13                           |
+| Option                    | Bedeutung                                      | Standard                     |
+| ------------------------- | ---------------------------------------------- | ---------------------------- |
+| `--wortsuche <n>`         | Anzahl Wortsuchen                              | 0                            |
+| `--zahlen <n>`            | Anzahl Zahlenkreuzworträtsel                   | 0                            |
+| `--seed <n>`              | Seed                                           | zufällig, wird ausgegeben    |
+| `--words <pfad>`          | Wortliste                                      | mitgelieferte mittlere Liste |
+| `--out <pfad>`            | Ausgabedatei                                   | `heft.html`                  |
+| `--schwierigkeit <stufe>` | leicht, mittel oder schwer                     | mittel                       |
+| `--wortsuche-groesse <n>` | Kantenlänge Wortsuche                          | 20                           |
+| `--wortsuche-woerter <n>` | Wortanzahl Wortsuche                           | 12                           |
+| `--zahlen-groesse <n>`    | Kantenlänge Zahlenkreuzworträtsel              | 13                           |
+| `--versuche <n>`          | Muster-Versuche je Zahlenkreuzworträtsel, ab 1 | 250                          |
 
 - Bei Erfolg Rückgabecode 0, bei jedem Fehler ein anderer Rückgabecode und keine Ausgabedatei.
 - Gleicher Seed, gleiche Wortliste und gleiche Optionen ergeben eine bytegleiche Datei. Das HTML enthält deshalb weder Datum noch Laufzeitangaben.
@@ -146,14 +147,14 @@ Wortsuche
 - Wörter mit 4 bis 12 Buchstaben, höchstens so lang wie die Kantenlänge, werden zufällig gezogen und der Länge nach absteigend platziert.
 - Jedes Wort bekommt eine zufällige Lage in einer der acht Richtungen. Ein Feld ist zulässig, wenn es frei ist oder schon denselben Buchstaben trägt.
 - Findet ein Wort keinen Platz, wird ein anderes gezogen. Gehen die Kandidaten aus, erscheint das Rätsel mit weniger Wörtern.
-- Die Restfelder werden zufällig mit A–Z und ÄÖÜ gefüllt. Danach wird jedes versteckte Wort in allen acht Richtungen gezählt; kommt eines mehrfach vor, wird neu gefüllt.
+- Die Restfelder werden zufällig mit A–Z gefüllt, zusätzlich mit ÄÖÜ nur dann, wenn mindestens eines der versteckten Wörter einen Umlaut enthält. Danach wird jedes versteckte Wort in allen acht Richtungen gezählt; kommt eines mehrfach vor, wird neu gefüllt.
 
 Zahlenkreuzworträtsel
 
 - Gittermuster in Gitterform wie im Beispielbild: Zeilen und Spalten mit geradem Index tragen Wörter, Felder mit zwei ungeraden Koordinaten sind schwarz. Weitere, punktsymmetrisch gesetzte Schwarzfelder teilen die Zeilen und Spalten in Wörter.
 - Ein Muster ist gültig, wenn kein Wort zwei Buchstaben lang ist, kein Wort länger ist als das längste Wort der Liste (höchstens 10 Buchstaben; längere Wörter der Liste werden im Zahlenkreuzworträtsel nicht verwendet, längere Plätze teilen Schwarzfelder), alle weißen Felder zusammenhängen und jedes weiße Feld zu mindestens einem Wort ab drei Buchstaben gehört.
 - Gefüllt wird per Backtracking über die Wortplätze. Als Nächstes kommt immer der Platz mit den wenigsten passenden Wörtern. Passende Wörter liefert ein Index nach Länge, Position und Buchstabe.
-- Jeder Füllversuch hat ein Schrittlimit. Ist es erreicht, wird aus dem Seed ein neues Muster abgeleitet. Nach 250 erfolglosen Versuchen bricht der Lauf mit Fehler ab.
+- Jeder Füllversuch hat ein Schrittlimit. Ist es erreicht, wird aus dem Seed ein neues Muster abgeleitet. Nach `--versuche` erfolglosen Versuchen (Standard 250) bricht der Lauf mit Fehler ab; die Fehlermeldung nennt die Zahl der Versuche.
 - Die im Gitter vorkommenden Buchstaben werden gemischt und ab 1 durchnummeriert. Der Codestreifen hat so viele Felder wie Buchstaben vorkommen, höchstens 29.
 - Startwort nach Stufe, gemessen an der Zahl verschiedener Buchstaben: leicht mindestens 6, mittel 4 bis 5, schwer 3. Gibt es kein passendes Wort im Gitter, gilt das mit dem geringsten Abstand zur Vorgabe.
 - Das Startwort ist auf der Rätselseite im Gitter eingetragen, seine Buchstaben zusätzlich im Codestreifen. Andere Felder mit denselben Zahlen bleiben leer.

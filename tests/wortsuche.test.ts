@@ -124,9 +124,21 @@ describe("generateWortsuche", () => {
     }
   });
 
-  it("fills the remaining cells with umlauts too", () => {
-    const letters = new Set(PUZZLES.flatMap(({ grid }) => grid.flat()));
+  it("fills the remaining cells with umlauts when a hidden word has one", () => {
+    const withUmlaut = PUZZLES.filter(({ placements }) =>
+      placements.some(({ word }) => /[ÄÖÜ]/.test(word))
+    );
+    expect(withUmlaut.length).toBeGreaterThan(0);
+    const letters = new Set(withUmlaut.flatMap(({ grid }) => grid.flat()));
     expect([...letters].sort().join("")).toBe([...ALPHABET].sort().join(""));
+  });
+
+  it("leaves umlauts out of the grid when no hidden word has one", () => {
+    const words = WORDS.filter((word) => !/[ÄÖÜ]/.test(word));
+    for (const seed of SEEDS.slice(0, 50)) {
+      const { grid } = generate(seed, words);
+      expect(grid.flat().join("")).not.toMatch(/[ÄÖÜ]/);
+    }
   });
 
   it("hides fewer words when the list has too few suitable ones", () => {

@@ -5,7 +5,11 @@ import { renderHeft } from "./heft";
 import { pruefeOptionen } from "./optionen";
 import { generateRaetsel } from "./raetsel";
 import { loadWortliste } from "./wortliste";
-import { STANDARD_STUFE, type Stufe } from "./zahlenkreuzwort";
+import {
+  STANDARD_STUFE,
+  STANDARD_VERSUCHE,
+  type Stufe,
+} from "./zahlenkreuzwort";
 import { createRng } from "./zufall";
 
 const program = new Command()
@@ -25,6 +29,11 @@ const program = new Command()
   )
   .option("--wortsuche-groesse <n>", "Kantenlänge der Wortsuche", "20")
   .option("--wortsuche-woerter <n>", "Wörter pro Wortsuche", "12")
+  .option(
+    "--versuche <n>",
+    "Muster-Versuche je Zahlenkreuzworträtsel",
+    String(STANDARD_VERSUCHE)
+  )
   .option("--seed <n>", "Seed (ohne Angabe wird einer gewürfelt)")
   .option(
     "--words <pfad>",
@@ -42,6 +51,7 @@ const options = program.opts<{
   schwierigkeit: Stufe;
   wortsucheGroesse: string;
   wortsucheWoerter: string;
+  versuche: string;
   seed?: string;
   words: string;
   out: string;
@@ -69,6 +79,7 @@ try {
       wortsucheWoerter: Number(options.wortsucheWoerter),
       zahlenGroesse: Number(options.zahlenGroesse),
       stufe: options.schwierigkeit,
+      versuche: Number(options.versuche),
     },
     loadWortliste(options.words),
     createRng(seed)

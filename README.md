@@ -24,6 +24,7 @@ Ohne `--seed` wird einer gewürfelt und ausgegeben. Mit demselben Seed und dense
 | `--wortsuche <n>`         | Anzahl Wortsuchen                      | 0                  |
 | `--zahlen <n>`            | Anzahl Zahlenkreuzworträtsel           | 0                  |
 | `--zahlen-groesse <n>`    | Kantenlänge Zahlenkreuzwort (ungerade) | 13                 |
+| `--versuche <n>`          | Muster-Versuche je Zahlenkreuzwort     | 250                |
 | `--schwierigkeit <stufe>` | `leicht`, `mittel` oder `schwer`       | `mittel`           |
 | `--wortsuche-groesse <n>` | Kantenlänge der Wortsuche              | 20                 |
 | `--wortsuche-woerter <n>` | Wörter pro Wortsuche                   | 12                 |

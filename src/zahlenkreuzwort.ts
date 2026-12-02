@@ -48,6 +48,8 @@ export type ZahlenkreuzwortOptions = {
   /** Edge length of the square grid. */
   size: number;
   stufe?: Stufe;
+  /** How many patterns are tried before the generator gives up. */
+  attempts?: number;
   rng: Rng;
 };
 
@@ -68,7 +70,7 @@ function chooseStartwort(
   );
 }
 
-const ATTEMPTS = 250;
+export const STANDARD_VERSUCHE = 250;
 /** Words tried per fill before the pattern is given up. */
 const STEP_LIMIT = 2000;
 
@@ -296,6 +298,7 @@ export function generateZahlenkreuzwort({
   dictionary,
   size,
   stufe = STANDARD_STUFE,
+  attempts = STANDARD_VERSUCHE,
   rng,
 }: ZahlenkreuzwortOptions): Zahlenkreuzwort {
   if (!isZahlenGroesse(size)) {
@@ -314,7 +317,7 @@ export function generateZahlenkreuzwort({
   const matching = createMatcher(usable);
   const known = new Set(dictionary);
 
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const black = generatePattern(size, maxLength, rng);
     if (!black) continue;
     const slots = slotsOf(black, size);
@@ -346,6 +349,6 @@ export function generateZahlenkreuzwort({
     };
   }
   throw new Error(
-    `Nach ${ATTEMPTS} Versuchen ist kein Zahlenkreuzworträtsel entstanden: Das Gitter ließ sich mit der Wortliste nicht füllen oder nicht eindeutig lösen. Eine größere Wortliste oder eine andere Gittergröße kann helfen.`
+    `Nach ${attempts} Versuchen ist kein Zahlenkreuzworträtsel entstanden: Das Gitter ließ sich mit der Wortliste nicht füllen oder nicht eindeutig lösen. Eine größere Wortliste oder eine andere Gittergröße kann helfen.`
   );
 }

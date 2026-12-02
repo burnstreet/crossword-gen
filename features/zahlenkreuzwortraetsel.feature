@@ -150,3 +150,21 @@ Funktionalität: Heft mit einem Zahlenkreuzworträtsel
     Dann endet der Aufruf mit Rückgabecode 1
     Und nennt die Fehlermeldung "Nach 250 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
     Und liegt im Ausgabeordner keine Datei "heft.html"
+
+  Szenario: Die Zahl der Versuche lässt sich ändern
+    Angenommen die Wortliste mit den Wörtern:
+      """
+      Apfel
+      Birne
+      Kirsche
+      """
+    Wenn ich das Tool mit "--zahlen 1 --versuche 3 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Dann endet der Aufruf mit Rückgabecode 1
+    Und nennt die Fehlermeldung "Nach 3 Versuchen ist kein Zahlenkreuzworträtsel entstanden"
+    Und liegt im Ausgabeordner keine Datei "heft.html"
+
+  Szenario: Null Versuche führen zu einer Fehlermeldung statt zu einem Heft
+    Wenn ich das Tool mit "--zahlen 1 --versuche 0 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Dann endet der Aufruf mit Rückgabecode 1
+    Und nennt die Fehlermeldung "--versuche muss eine ganze Zahl ab 1 sein"
+    Und liegt im Ausgabeordner keine Datei "heft.html"

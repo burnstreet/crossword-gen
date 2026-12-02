@@ -9,6 +9,7 @@ const BEREICH: Record<string, [min: number, max: number]> = {
   seed: [0, 2 ** 32 - 1],
   wortsucheGroesse: [4, Infinity],
   wortsucheWoerter: [1, Infinity],
+  versuche: [1, Infinity],
 };
 
 const GANZE_ZAHL = /^\d+$/;

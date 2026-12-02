@@ -14,7 +14,7 @@ Maßgeblich ist die Spec im selben Verzeichnis, Abschnitte „Wortsuche", „Hef
 - [x] Alle Zufallsentscheidungen laufen über einen Zufallsgenerator, der aus dem Seed eine wiederholbare Folge liefert
 - [x] Das Gitter hat 20×20 Felder und enthält 12 Wörter, sofern die Liste genug passende Wörter hat
 - [x] Wörter liegen in allen acht Richtungen und dürfen sich kreuzen; ein Feld ist nur zulässig, wenn es frei ist oder denselben Buchstaben trägt
-- [x] Restfelder sind zufällig mit A–Z und ÄÖÜ gefüllt
+- [x] Restfelder sind zufällig mit A–Z gefüllt, mit ÄÖÜ nur wenn ein verstecktes Wort einen Umlaut hat
 - [x] Die gesuchten Wörter stehen alphabetisch sortiert unter dem Gitter
 - [x] Die Seite trägt den Titel aus Rätseltyp und laufender Nummer, ohne Regeltext und Fußzeile
 - [x] Die Rätselseite ist ein eigener Seitenabschnitt mit Maßen in Millimetern und läuft im gedruckten A4-PDF nicht über eine Seite hinaus

@@ -21,6 +21,26 @@ Funktionalität: Heft mit einer Wortsuche
     Wenn ich das Heft "heft.html" öffne
     Dann trägt jedes Feld von Rätsel 1 genau einen Buchstaben aus "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ"
 
+  Szenario: Ohne Umlaute in den gesuchten Wörtern zeigt das Gitter keine Umlaute
+    Angenommen die Wortliste mit den Wörtern:
+      """
+      Apfel
+      Birne
+      Kirsche
+      Pflaume
+      Traube
+      Melone
+      Orange
+      Zitrone
+      Banane
+      Ananas
+      Mango
+      Feige
+      """
+    Wenn ich das Tool mit "--wortsuche 1 --seed 7 --words woerter.txt --out heft.html" aufrufe
+    Und ich das Heft "heft.html" öffne
+    Dann trägt jedes Feld von Rätsel 1 genau einen Buchstaben aus "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
   Szenario: Die gesuchten Wörter stehen alphabetisch sortiert unter dem Gitter
     Wenn ich das Heft "heft.html" öffne
     Dann sind die gesuchten Wörter von Rätsel 1 alphabetisch sortiert

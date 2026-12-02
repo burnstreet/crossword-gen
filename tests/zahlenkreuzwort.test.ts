@@ -275,6 +275,18 @@ describe("generateZahlenkreuzwort", () => {
     );
   });
 
+  it("gives up after the asked number of attempts", () => {
+    expect(() =>
+      generateZahlenkreuzwort({
+        words: ["APFEL", "BIRNE", "KIRSCHE"],
+        dictionary: ["APFEL", "BIRNE", "KIRSCHE"],
+        size: SIZE,
+        attempts: 3,
+        rng: createRng(1),
+      })
+    ).toThrow("Nach 3 Versuchen ist kein Zahlenkreuzworträtsel entstanden");
+  });
+
   it("refuses an edge length that is not an odd whole number from 3", () => {
     for (const size of [12, 1, -3, 2.5, NaN]) {
       expect(() => generate(1, size)).toThrow("ungerade ganze Zahl ab 3");
